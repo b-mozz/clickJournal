@@ -45,12 +45,9 @@ can render its state and toggle it.
 | Alice likes her own `PRIVATE` post | `200 { liked: true, count: 1 }` |
 | Bob `POST`s on Alice's `PRIVATE` post | `404 NOT_FOUND`, no row written |
 | Any request on a soft-deleted post | `404 NOT_FOUND` |
-<<<<<<< HEAD
-| `postId` is `abc` | `400 VALIDATION_ERROR` |
-=======
 | `postId` is `seed-1` (the seed post) | Works like any other post |
 | `postId` is blank | `400 VALIDATION_ERROR` |
->>>>>>> 3702acc3765415890eebc17d38910ed175abc733
+>>>>>>>>> Temporary merge branch 2
 
 ## Verify
 - `pnpm test` runs `tests/integration/likes.test.ts`.
@@ -59,10 +56,6 @@ can render its state and toggle it.
   curl -X POST   -H "x-user-id: bob" localhost:3000/api/posts/<postId>/likes
   curl           -H "x-user-id: bob" localhost:3000/api/posts/<postId>/likes
   curl -X DELETE -H "x-user-id: bob" localhost:3000/api/posts/<postId>/likes
-<<<<<<< HEAD
-  curl -X POST   -H "x-user-id: bob" localhost:3000/api/posts/abc/likes   # 400
-=======
->>>>>>> 3702acc3765415890eebc17d38910ed175abc733
 ```
 
 ## Constraints & decisions
