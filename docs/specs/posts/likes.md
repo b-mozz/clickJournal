@@ -47,6 +47,7 @@ can render its state and toggle it.
 | Any request on a soft-deleted post | `404 NOT_FOUND` |
 | `postId` is `seed-1` (the seed post) | Works like any other post |
 | `postId` is blank | `400 VALIDATION_ERROR` |
+>>>>>>>>> Temporary merge branch 2
 
 ## Verify
 - `pnpm test` runs `tests/integration/likes.test.ts`.
