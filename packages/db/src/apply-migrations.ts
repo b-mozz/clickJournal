@@ -11,6 +11,7 @@ interface Sql {
 }
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "prisma", "migrations");
+const BASELINE_MIGRATIONS = new Set(["0001_init.sql", "0001_initial.sql"]);
 
 export async function applyMigrations(sql: Sql, info = (msg: string) => {}) {
   // Ensure migrations table exists.
@@ -39,10 +40,23 @@ export async function applyMigrations(sql: Sql, info = (msg: string) => {}) {
       info(`migration ${file} already applied — skipping`);
       continue;
     }
+    if (
+      BASELINE_MIGRATIONS.has(file) &&
+      [...BASELINE_MIGRATIONS].some((baseline) => baseline !== file && applied.has(baseline))
+    ) {
+      await sql.exec(
+        `INSERT INTO _migrations (name) VALUES ('${file.replace(/'/g, "''")}')`
+      );
+      applied.add(file);
+      info(`migration ${file} is a duplicate baseline — skipping`);
+      continue;
+    }
+
     const { readFile } = await import("node:fs/promises");
     const migration = await readFile(join(MIGRATIONS_DIR, file), "utf-8");
     await sql.exec(migration);
     await sql.exec(`INSERT INTO _migrations (name) VALUES ('${file.replace(/'/g, "''")}')`);
+    applied.add(file);
     info(`applied migration ${file}`);
   }
 }

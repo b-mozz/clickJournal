@@ -3,7 +3,7 @@
 
 import { prisma } from "@clickjournal/db";
 import { z } from "zod";
-import { visiblePostWhere } from "./visibility";
+import { visiblePostWhere, visibleToUser } from "./visibility";
 
 // Route params for /api/posts/[postId]/likes. Post ids are usually uuids, but
 // not always (the seed post is "seed-1"), so only require a non-blank id.
@@ -106,5 +106,4 @@ export async function listVisiblePostsWithLikes(
     createdAt: p.createdAt,
     like: { liked: likedByMe.has(p.id), count: countByPost.get(p.id) ?? 0 },
   }));
-}
 }

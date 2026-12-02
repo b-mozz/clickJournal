@@ -35,13 +35,26 @@ brings back the photo you took there.
   the OpenFreeMap `positron` base style, repainted in the ClickJournal map
   palette ([design-system.md](../design-system.md#map)) by
   `apps/web/components/map-theme.ts`. The map looks the same in light and
-  dark mode. Panning is limited to the NYC box. The map first fits all the
-  pins, or the whole box when there are none. The street grid and street
-  names stay hidden below zoom 15.
+  dark mode. Before location is shared, panning is limited to the NYC box.
+  The map first fits all the pins, or the whole box when there are none.
+  When location is shared, the map removes that limit and centers on the
+  current location. The street grid and street names stay hidden below zoom
+  15.
 - **Header pill.** A glass pill floats at the top center. It holds the
   "ClickJournal" wordmark, which links to `/` with a 44px target, and the
   count of pins on the map ("1 place" / "{n} places"). It comes first in
   the tab order, ahead of the map and pins.
+- **Location sharing.** On opening `/map`, a dialog asks whether the user
+  wants to share their location, with "Yes" and "No" actions. "No" does not
+  request browser location permission. "Yes" starts browser geolocation
+  tracking and displays a current-location marker; the map recenters on the
+  first fix and can be recentered with "Center on me". Tracking continues
+  only while the map is open and can be stopped with "Stop sharing".
+  Coordinates stay in the browser and are neither saved nor sent to the
+  server. Map tile requests reveal the displayed area to OpenFreeMap and
+  AWS, the map's tile providers. The user can reopen the prompt after
+  declining or stopping. Browser denial, unavailable location, timeout, and
+  unsupported geolocation are reported without exposing raw errors.
 - **Pins.** Each pin is a 44×44px `<button>` holding a 40px square photo
   frame. The frame shows the post's photo from
   `GET /api/posts/:postId/photo`, loaded lazily. If the photo fails, the
@@ -75,6 +88,11 @@ brings back the photo you took there.
 | A soft-deleted post | Not in the response |
 | User has 600 NYC posts | The 500 newest are pinned |
 | User has no posts | Empty-state text, the map of NYC, and "0 places" in the pill |
+| User declines location access | Browser permission is not requested; the map remains NYC-bounded |
+| User accepts location access | Browser tracking starts, a location marker appears, and the map recenters |
+| User location is outside NYC | The marker is visible and the map can move outside the NYC box |
+| User stops sharing | Tracking ends and the location marker disappears |
+| Browser denies location access | Tracking ends and a permission guidance message appears |
 | A post whose blob is missing | Its pin is an ice frame with a camera mark. Its card shows "Photo unavailable", caption, date, like button |
 | A post with a photo | Its pin shows that photo in a white square frame |
 | Tab from page load | The ClickJournal link, then the map, then the pins |
@@ -91,6 +109,9 @@ brings back the photo you took there.
   matches.
 - Keyboard-only pass: Tab reaches the pins, Enter opens a card, Esc closes
   it and focus returns.
+- Location pass: choose "No" and verify no browser permission prompt; reopen
+  sharing, choose "Yes", allow browser permission, verify the marker and
+  map recenter; choose "Stop sharing" and verify the marker disappears.
 - Check at 375px and 1440px wide, in light and dark mode.
 
 ## Constraints & decisions
@@ -106,7 +127,9 @@ brings back the photo you took there.
   make if the cap ever has to rise.
 - Tiles come from OpenFreeMap: free, no API key, vector tiles. This adds
   one npm dependency, `maplibre-gl`. The browser fetches tiles from
-  `tiles.openfreemap.org`. No user data goes in those requests.
+  `tiles.openfreemap.org`. When location is active, requests reveal the
+  displayed area to OpenFreeMap, but do not carry precise geolocation
+  coordinates.
 - MapLibre's worker is served same-origin from `/maplibre-worker.mjs`, read
   from the installed `maplibre-gl` package, and set with `setWorkerUrl`.
   MapLibre's default lookup, next to its own script, breaks once Next
@@ -117,10 +140,14 @@ brings back the photo you took there.
   goes on the inner dot. Scaling the button made pins jump on hover.
 - Elevation relief comes from AWS Terrain Tiles, fetched by the browser
   from `s3.amazonaws.com/elevation-tiles-prod` and credited in the map
-  attribution. It's a second tile host besides OpenFreeMap. Like the base
-  tiles, no user data goes in those requests.
+  attribution. It's a second tile host besides OpenFreeMap. When location
+  is active, requests also reveal the displayed area to AWS.
 - The box is a rough rectangle, so it includes slivers of NJ and Nassau.
   Matching borough boundaries exactly isn't worth the complexity.
+- Browser geolocation requires a secure context (HTTPS or localhost).
+  Precise geolocation coordinates are not sent to ClickJournal or stored;
+  map tile requests reveal the displayed area to the tile providers.
+  Background tracking and location history are not part of this feature.
 
 ## Out of scope
 - Creating posts and uploading photos. There is no spec yet.
@@ -129,3 +156,4 @@ brings back the photo you took there.
   auth spec, which does not exist yet.
 - Photo thumbnails and resizing ([posts/post-photo.md](../posts/post-photo.md)
   serves the original).
+- Persisting, sharing, or tracking location after `/map` closes.

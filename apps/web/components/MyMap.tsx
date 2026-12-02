@@ -5,7 +5,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Map as MaplibreMap } from "maplibre-gl";
+import type { Map as MaplibreMap, Marker as MaplibreMarker } from "maplibre-gl";
 import { PostCard } from "./PostCard";
 import { formatPostDate } from "./format-date";
 import { applyMapTheme } from "./map-theme";
@@ -49,7 +49,24 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
+  const mapRef = useRef<MaplibreMap | null>(null);
+  const locationMarkerRef = useRef<MaplibreMarker | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const hasCenteredOnLocationRef = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(true);
+  const [locationStatus, setLocationStatus] = useState<"idle" | "tracking">("idle");
+  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
+  const consentDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = consentDialogRef.current;
+    if (!dialog) return;
+    if (consentOpen && !dialog.open) dialog.showModal();
+    if (!consentOpen && dialog.open) dialog.close();
+  }, [consentOpen]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -76,8 +93,26 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
         attributionControl: { compact: true },
       });
       map = m;
+      mapRef.current = m;
+      setMapReady(true);
       m.on("style.load", () => applyMapTheme(m));
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+      const locationEl = document.createElement("div");
+      locationEl.className = "flex size-11 items-center justify-center";
+      locationEl.setAttribute("role", "img");
+      locationEl.setAttribute("aria-label", "Your current location");
+      locationEl.hidden = true;
+      const locationDot = document.createElement("span");
+      locationDot.className =
+        "size-5 rounded-full border-[3px] border-white bg-signal shadow-[0_1px_8px_rgb(0_0_0/0.65)]";
+      locationEl.appendChild(locationDot);
+      locationMarkerRef.current = new maplibregl.Marker({
+        element: locationEl,
+        anchor: "center",
+      })
+        .setLngLat([0, 0])
+        .addTo(m);
 
       for (const pin of pins) {
         const el = document.createElement("button");
@@ -117,9 +152,34 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
     return () => {
       cancelled = true;
       pinEls.current.clear();
+      mapRef.current = null;
+      locationMarkerRef.current = null;
+      setMapReady(false);
       map?.remove();
     };
   }, [pins, bounds]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = locationMarkerRef.current;
+    if (!map || !marker) return;
+
+    if (!location) {
+      marker.getElement().hidden = true;
+      return;
+    }
+
+    map.setMaxBounds(null);
+    marker.setLngLat([location.longitude, location.latitude]);
+    marker.getElement().hidden = false;
+    if (!hasCenteredOnLocationRef.current) {
+      hasCenteredOnLocationRef.current = true;
+      map.flyTo({
+        center: [location.longitude, location.latitude],
+        zoom: 14,
+      });
+    }
+  }, [location, mapReady]);
 
   // Reflect the open card on its pin.
   useEffect(() => {
@@ -136,6 +196,70 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
     openerRef.current?.focus();
   }, []);
 
+  const stopTracking = useCallback((message: string | null = null) => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    hasCenteredOnLocationRef.current = false;
+    setLocation(null);
+    setLocationStatus("idle");
+    setLocationMessage(message);
+  }, []);
+
+  const startTracking = useCallback(() => {
+    setConsentOpen(false);
+    setLocationMessage(null);
+
+    if (!navigator.geolocation) {
+      setLocationStatus("idle");
+      setLocationMessage("Location is not available in this browser.");
+      return;
+    }
+
+    setLocationStatus("tracking");
+    try {
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (position) => {
+          setLocation({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+          setLocationMessage(null);
+        },
+        (error) => {
+          const message =
+            error.code === error.PERMISSION_DENIED
+              ? "Location access was denied. Check your browser permissions to try again."
+              : error.code === error.POSITION_UNAVAILABLE
+                ? "Your location is unavailable right now. Try again in a moment."
+                : "Finding your location took too long. Try again.";
+          stopTracking(message);
+        },
+        { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+      );
+    } catch {
+      stopTracking("Your browser couldn't access your location. Check permissions and try again.");
+    }
+  }, [stopTracking]);
+
+  useEffect(
+    () => () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation?.clearWatch(watchIdRef.current);
+      }
+    },
+    [],
+  );
+
+  const centerOnLocation = useCallback(() => {
+    if (!location || !mapRef.current) return;
+    mapRef.current.flyTo({
+      center: [location.longitude, location.latitude],
+      zoom: Math.max(mapRef.current.getZoom(), 14),
+    });
+  }, [location]);
+
   return (
     <>
       {/* MapLibre sets position:relative on its container, so it gets an inner
@@ -151,6 +275,87 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
           </p>
         </div>
       )}
+
+      <div className="glass absolute right-3 bottom-3 left-3 z-10 flex min-h-11 flex-col items-stretch gap-2 rounded-lg px-4 py-2 text-sm sm:flex-row sm:items-center sm:justify-between md:right-4 md:bottom-4 md:left-auto">
+        <p aria-live="polite">
+          {locationMessage ??
+            (locationStatus === "tracking"
+              ? location
+                ? "Location on"
+                : "Finding your location..."
+              : "")}
+        </p>
+        {locationStatus === "tracking" && location ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={centerOnLocation}
+              className="min-h-11 rounded-md px-3 font-medium hover:bg-white/10"
+            >
+              Center on me
+            </button>
+            <button
+              type="button"
+              onClick={() => stopTracking("Location sharing stopped.")}
+              className="min-h-11 rounded-md px-3 font-medium hover:bg-white/10"
+            >
+              Stop sharing
+            </button>
+          </div>
+        ) : locationStatus === "tracking" ? (
+          <button
+            type="button"
+            onClick={() => stopTracking("Location sharing stopped.")}
+            className="min-h-11 rounded-md px-3 font-medium hover:bg-white/10"
+          >
+            Stop sharing
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConsentOpen(true)}
+            className="min-h-11 rounded-md px-3 font-medium hover:bg-white/10"
+          >
+            Share location
+          </button>
+        )}
+      </div>
+
+      <dialog
+        ref={consentDialogRef}
+        aria-labelledby="location-consent-title"
+        aria-describedby="location-consent-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          setConsentOpen(false);
+        }}
+        className="glass m-auto w-[min(90vw,28rem)] rounded-lg p-6 text-white backdrop:bg-black/50"
+      >
+        <h2 id="location-consent-title" className="text-xl font-semibold">
+          Share your location?
+        </h2>
+        <p id="location-consent-description" className="mt-2 text-sm text-white/80">
+          Your location is used only while this map is open and is not saved by ClickJournal. The
+          map provider receives requests for the area shown.
+        </p>
+        <div className="mt-5 flex justify-end gap-3">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setConsentOpen(false)}
+            className="min-h-11 rounded-md px-4 font-medium hover:bg-white/10"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            onClick={startTracking}
+            className="min-h-11 rounded-md bg-signal px-5 font-medium text-on-signal hover:bg-signal-strong"
+          >
+            Yes
+          </button>
+        </div>
+      </dialog>
 
       {selected && <PostCard key={selected.id} pin={selected} onClose={closeCard} />}
     </>

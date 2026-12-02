@@ -21,7 +21,12 @@ beforeAll(async () => {
   for (const id of [alice, bob]) {
     await prisma.user.upsert({
       where: { id },
-      create: { id, username: id, email: `${id}@test.local` },
+      create: {
+        id,
+        username: id,
+        email: `${id}@test.local`,
+        passwordHash: "!test-user-has-no-password!",
+      },
       update: {},
     });
   }

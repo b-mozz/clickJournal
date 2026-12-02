@@ -12,7 +12,13 @@ async function main() {
   const demo = await prisma.user.upsert({
     where: { id: "demo-user" },
     update: {},
-    create: { id: "demo-user", username: "demo", email: "demo@mail.com" }
+    create: {
+      id: "demo-user",
+      username: "demo",
+      email: "demo@mail.com",
+      // The dev identity stub does not authenticate passwords.
+      passwordHash: "!no-password-set!",
+    },
   })
 
   await prisma.post.upsert({
