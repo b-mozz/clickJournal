@@ -28,17 +28,33 @@ export function safeBlobName(itemId: string, filename: string): string {
   return `${itemId}/${safe}`;
 }
 
+
 export async function uploadAttachment(
   itemId: string,
   filename: string,
   contentType: string,
   data: ArrayBuffer
 ): Promise<string> {
+  if (data.byteLength > MAX_ATTACHMENT_BYTES) {
+    throw new Error("File exceeds the 5 MB size limit");
+  }
+
   const blobName = safeBlobName(itemId, filename);
   const client = BlobServiceClient.fromConnectionString(CONNECTION_STRING);
-  const blockBlob = client.getContainerClient(CONTAINER).getBlockBlobClient(blobName);
-  await blockBlob.uploadData(data, { blobHTTPHeaders: { blobContentType: contentType } });
+
+  const container = client.getContainerClient(CONTAINER);
+  await container.createIfNotExists();
+
+  const blockBlob = container.getBlockBlobClient(blobName);
+
+  await blockBlob.uploadData(data, {
+    blobHTTPHeaders: {
+      blobContentType: contentType,
+    },
+  });
+
   log.info({ blobName, bytes: data.byteLength }, "uploaded blob");
+
   return blobName;
 }
 

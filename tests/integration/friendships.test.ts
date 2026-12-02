@@ -25,10 +25,31 @@ beforeEach(async () => {
   await prisma.user.deleteMany();
   await prisma.user.createMany({
     data: [
-      { id: ALICE, username: "alice", email: "alice@example.com" },
-      { id: BOB, username: "bob", email: "bob@example.com" },
-      { id: CAROL, username: "carol", email: "carol@example.com" },
-      { id: GONE, username: "gone", email: "gone@example.com", isActive: false },
+      {
+        id: ALICE,
+        username: "alice",
+        email: "alice@example.com",
+        passwordHash: "!test-user-has-no-password!",
+      },
+      {
+        id: BOB,
+        username: "bob",
+        email: "bob@example.com",
+        passwordHash: "!test-user-has-no-password!",
+      },
+      {
+        id: CAROL,
+        username: "carol",
+        email: "carol@example.com",
+        passwordHash: "!test-user-has-no-password!",
+      },
+      {
+        id: GONE,
+        username: "gone",
+        email: "gone@example.com",
+        isActive: false,
+        passwordHash: "!test-user-has-no-password!",
+      },
     ],
   });
 });

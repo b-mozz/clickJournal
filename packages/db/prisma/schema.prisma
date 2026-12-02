@@ -41,6 +41,7 @@ model User {
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  passwordHash String @map("password_hash")
 
 <<<<<<< HEAD
   posts               Post[]
@@ -103,7 +104,6 @@ model Post {
   updatedAt DateTime @updatedAt
   deletedAt DateTime? 
 }
-
 
 model Like {
   userId String
