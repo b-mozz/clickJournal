@@ -11,8 +11,10 @@
   },
   "scripts": {
     "generate": "prisma generate",
+    "prisma:migration":"prisma migrate dev --create-only",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf src/generated"
+    "clean": "rm -rf src/generated",
+    "reset": "prisma migrate reset"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

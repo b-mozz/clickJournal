@@ -17,6 +17,7 @@
     "db:reset": "rm -rf .pgdata && echo \"Restart pnpm dev (db re-initializes + migrations re-apply)\"",
     "db:dev": "pnpm --filter @clickjournal/db-server dev",
     "prisma:generate": "pnpm --filter @clickjournal/db generate",
+    "prisma:migration": "pnpm --filter @clickjournal/db prisma:migration",
     "dev:web": "pnpm --filter @clickjournal/web dev",
     "azurite": "azurite --silent --skipApiVersionCheck --location .azurite",
     "worker": "pnpm --filter @clickjournal/worker dev",
