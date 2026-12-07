@@ -1,164 +1,239 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-type Status = "empty" | "ready" | "submitting" | "error";
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-type FormValues = {
-  caption: string;
-  photoBlobName: string;
-  latitude: string;
-  longitude: string;
-};
-
-const initialValues: FormValues = {
-  caption: "",
-  photoBlobName: "",
-  latitude: "",
-  longitude: "",
-};
-
-function isReady(values: FormValues) {
-  return (
-    values.caption.trim() !== "" &&
-    values.photoBlobName.trim() !== "" &&
-    values.latitude.trim() !== "" &&
-    values.longitude.trim() !== "" &&
-    Number.isFinite(Number(values.latitude)) &&
-    Number.isFinite(Number(values.longitude))
-  );
-}
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 export default function CreatePostForm() {
-  const [values, setValues] = useState(initialValues);
-  const [status, setStatus] = useState<Status>("empty");
+  const [caption, setCaption] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
-  function updateField(field: keyof FormValues, value: string) {
-    const nextValues = { ...values, [field]: value };
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-    setValues(nextValues);
-    setError(null);
-    setStatus(isReady(nextValues) ? "ready" : "empty");
-  }
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!isReady(values)) {
-      setError("Complete all fields with valid values.");
-      setStatus("error");
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
       return;
     }
 
-    setStatus("submitting");
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  function handlePhotoChange(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+
     setError(null);
+    setSuccess(false);
+    setPhoto(null);
+
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setError("Only JPG, PNG and WebP images are allowed.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_PHOTO_BYTES) {
+      setError("Choose a non-empty photograph under 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setPhoto(file);
+  }
+
+  const validCoordinates =
+    latitude.trim() !== "" &&
+    longitude.trim() !== "" &&
+    Number.isFinite(Number(latitude)) &&
+    Number.isFinite(Number(longitude)) &&
+    Number(latitude) >= -90 &&
+    Number(latitude) <= 90 &&
+    Number(longitude) >= -180 &&
+    Number(longitude) <= 180;
+
+  const isReady =
+    caption.trim() !== "" &&
+    photo !== null &&
+    validCoordinates;
+
+  async function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (!isReady || !photo || submitting) return;
+
+    setSubmitting(true);
+    setError(null);
+    setSuccess(false);
 
     try {
+      const formData = new FormData();
+
+      formData.append("caption", caption.trim());
+      formData.append("photo", photo);
+      formData.append("latitude", latitude);
+      formData.append("longitude", longitude);
+      formData.append("visibility", "PRIVATE");
+
       const response = await fetch("/api/post", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          caption: values.caption.trim(),
-          photoBlobName: values.photoBlobName.trim(),
-          latitude: Number(values.latitude),
-          longitude: Number(values.longitude),
-          visibility: "PRIVATE",
-        }),
+        body: formData,
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        setError(result.error?.message ?? "Unable to create post.");
-        setStatus("error");
-        return;
+        throw new Error(
+          result.error?.message ?? "Unable to create post."
+        );
       }
 
-      setValues(initialValues);
-      setStatus("empty");
-    } catch {
-      setError("The request failed. Check your connection and try again.");
-      setStatus("error");
+      setCaption("");
+      setPhoto(null);
+      setLatitude("");
+      setLongitude("");
+      setSuccess(true);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create post. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
     }
   }
 
-  const submitting = status === "submitting";
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label htmlFor="caption" className="block font-medium">
-          Caption
-        </label>
-        <textarea
-          id="caption"
-          value={values.caption}
-          onChange={(event) => updateField("caption", event.target.value)}
-          className="w-full rounded border p-2"
-          required
-        />
-      </div>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <fieldset disabled={submitting} className="space-y-5">
+        <div>
+          <label htmlFor="caption" className="block font-medium">
+            Caption
+          </label>
 
-      <div>
-        <label htmlFor="photoBlobName" className="block font-medium">
-          Photo blob name
-        </label>
-        <input
-          id="photoBlobName"
-          value={values.photoBlobName}
-          onChange={(event) =>
-            updateField("photoBlobName", event.target.value)
-          }
-          className="w-full rounded border p-2"
-          required
-        />
-      </div>
+          <textarea
+            id="caption"
+            value={caption}
+            onChange={(event) => {
+              setCaption(event.target.value);
+              setSuccess(false);
+            }}
+            className="w-full rounded-lg border p-3"
+            placeholder="Tell us about this place..."
+            required
+          />
+        </div>
 
-      <div>
-        <label htmlFor="latitude" className="block font-medium">
-          Latitude
-        </label>
-        <input
-          id="latitude"
-          type="number"
-          step="any"
-          value={values.latitude}
-          onChange={(event) => updateField("latitude", event.target.value)}
-          className="w-full rounded border p-2"
-          required
-        />
-      </div>
+        <div>
+          <label htmlFor="photo" className="block font-medium">
+            Photograph
+          </label>
 
-      <div>
-        <label htmlFor="longitude" className="block font-medium">
-          Longitude
-        </label>
-        <input
-          id="longitude"
-          type="number"
-          step="any"
-          value={values.longitude}
-          onChange={(event) => updateField("longitude", event.target.value)}
-          className="w-full rounded border p-2"
-          required
-        />
-      </div>
+          <input
+            ref={fileInputRef}
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoChange}
+            className="w-full rounded-lg border border-dashed p-4"
+            required
+          />
+
+          <p className="mt-2 text-sm text-gray-500">
+            JPG, PNG or WebP. Maximum 5 MB.
+          </p>
+
+          {preview && (
+            <img
+              src={preview}
+              alt="Selected photograph preview"
+              className="mt-4 max-h-80 w-full rounded-lg object-contain"
+            />
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="latitude" className="block font-medium">
+            Latitude
+          </label>
+
+          <input
+            id="latitude"
+            type="number"
+            step="any"
+            min="-90"
+            max="90"
+            value={latitude}
+            onChange={(event) => setLatitude(event.target.value)}
+            className="w-full rounded-lg border p-3"
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="longitude" className="block font-medium">
+            Longitude
+          </label>
+
+          <input
+            id="longitude"
+            type="number"
+            step="any"
+            min="-180"
+            max="180"
+            value={longitude}
+            onChange={(event) => setLongitude(event.target.value)}
+            className="w-full rounded-lg border p-3"
+            required
+          />
+        </div>
+      </fieldset>
 
       {error && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
           {error}
+        </p>
+      )}
+
+      {success && (
+        <p role="status" className="rounded-lg bg-green-50 p-3 text-green-700">
+          Post successfully created! Return to the map to see your photo.
         </p>
       )}
 
       <button
         type="submit"
-        disabled={submitting || !isReady(values)}
-        className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+        disabled={submitting || !isReady}
+        className="rounded-full bg-signal px-6 py-3 font-medium text-on-signal transition-colors hover:bg-signal-strong disabled:opacity-50"
       >
-        {submitting ? "Saving..." : "Create post"}
+        {submitting ? "Uploading..." : "Create post"}
       </button>
     </form>
   );
