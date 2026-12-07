@@ -15,7 +15,8 @@ export async function POST(request: Request) {
 
   try {
     const user = await prisma.user.create({
-      data: { username, email, }
+      // Sign-in isn't built yet, so new users get the same placeholder as the seed user.
+      data: { username, email, passwordHash: "!no-password-set!" },
     });
     return NextResponse.json(user, { status: 201 });
   } catch (error: any) {

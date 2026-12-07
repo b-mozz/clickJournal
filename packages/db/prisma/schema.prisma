@@ -41,6 +41,7 @@ model User {
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  passwordHash String @map("password_hash")
 
   posts               Post[]
   friendshipsSent     Friendship[] @relation("FriendshipRequester")
@@ -60,7 +61,6 @@ model Post {
   updatedAt DateTime @updatedAt
   deletedAt DateTime? 
 }
-
 
 model Like {
   userId String
