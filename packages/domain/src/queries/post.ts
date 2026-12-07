@@ -1,4 +1,4 @@
-import { prisma } from "@clickJournal/db";
+import { prisma } from "@clickjournal/db";
 import type { CreatePostInput } from "../schemas/post";
 
 export function listPosts(userId: string) {
