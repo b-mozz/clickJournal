@@ -36,8 +36,16 @@ export default async function MapPage() {
         <p className="pl-3 whitespace-nowrap text-white/80">
           {pins.length} {pins.length === 1 ? "place" : "places"}
         </p>
-      </header>
-      <MyMap pins={pins} bounds={NYC_BOUNDS} />
+     </header>
+    <Link
+      href="/create-post"
+      className="absolute bottom-24 right-4 z-10 flex min-h-11 items-center gap-2 rounded-full bg-signal px-5 py-3 font-medium text-on-signal shadow-lg transition-colors hover:bg-signal-strong"
+    >
+      <span aria-hidden="true" className="text-xl">+</span>
+      Create post
+    </Link>
+
+    <MyMap pins={pins} bounds={NYC_BOUNDS} />
     </main>
   );
 }
