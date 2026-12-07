@@ -21,6 +21,7 @@ export default function CreatePostForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [locating, setLocating] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -61,6 +62,44 @@ export default function CreatePostForm() {
 
     setPhoto(file);
   }
+
+
+function handleCurrentLocation() {
+  setError(null);
+  setSuccess(false);
+
+  if (!navigator.geolocation) {
+    setError("Location is not supported by this browser.");
+    return;
+  }
+
+  setLocating(true);
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      setLatitude(position.coords.latitude.toFixed(6));
+      setLongitude(position.coords.longitude.toFixed(6));
+      setLocating(false);
+    },
+    (error) => {
+      if (error.code === error.PERMISSION_DENIED) {
+        setError("Location permission denied. Enter coordinates manually.");
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        setError("Your location is unavailable.");
+      } else {
+        setError("Finding your location took too long. Try again or enter coordinates manually.");
+      }
+
+      setLocating(false);
+    },
+    {
+      enableHighAccuracy: false,
+      timeout: 15000,
+      maximumAge: 10000,
+    }
+  );
+}
+
 
   const validCoordinates =
     latitude.trim() !== "" &&
@@ -177,8 +216,26 @@ export default function CreatePostForm() {
               className="mt-4 max-h-80 w-full rounded-lg object-contain"
             />
           )}
-        </div>
+        </div>      
+        <div className="space-y-2">
+          <h2 className="text-lg font-semibold">Location</h2>
 
+          <button
+            type="button"
+            onClick={handleCurrentLocation}
+            disabled={locating || submitting}
+            className="w-full rounded-full border px-5 py-3 font-medium transition-colors hover:bg-gray-100 disabled:opacity-50"
+          >
+            {locating
+              ? "Finding your location..."
+              : "Use my current location"}
+          </button>
+
+          <p className="text-sm text-gray-500">
+            Use your current location or enter coordinates manually.
+            Your selected location will be saved with your post.
+          </p>
+        </div>
         <div>
           <label htmlFor="latitude" className="block font-medium">
             Latitude
@@ -230,7 +287,7 @@ export default function CreatePostForm() {
 
       <button
         type="submit"
-        disabled={submitting || !isReady}
+        disabled={submitting || locating || !isReady}
         className="rounded-full bg-signal px-6 py-3 font-medium text-on-signal transition-colors hover:bg-signal-strong disabled:opacity-50"
       >
         {submitting ? "Uploading..." : "Create post"}
