@@ -22,6 +22,7 @@ export default function CreatePostForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [visibility, setVisibility] = useState<"PRIVATE" | "PUBLIC">("PRIVATE");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -64,41 +65,41 @@ export default function CreatePostForm() {
   }
 
 
-function handleCurrentLocation() {
-  setError(null);
-  setSuccess(false);
+  function handleCurrentLocation() {
+    setError(null);
+    setSuccess(false);
 
-  if (!navigator.geolocation) {
-    setError("Location is not supported by this browser.");
-    return;
-  }
-
-  setLocating(true);
-
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      setLatitude(position.coords.latitude.toFixed(6));
-      setLongitude(position.coords.longitude.toFixed(6));
-      setLocating(false);
-    },
-    (error) => {
-      if (error.code === error.PERMISSION_DENIED) {
-        setError("Location permission denied. Enter coordinates manually.");
-      } else if (error.code === error.POSITION_UNAVAILABLE) {
-        setError("Your location is unavailable.");
-      } else {
-        setError("Finding your location took too long. Try again or enter coordinates manually.");
-      }
-
-      setLocating(false);
-    },
-    {
-      enableHighAccuracy: false,
-      timeout: 15000,
-      maximumAge: 10000,
+    if (!navigator.geolocation) {
+      setError("Location is not supported by this browser.");
+      return;
     }
-  );
-}
+
+    setLocating(true);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLatitude(position.coords.latitude.toFixed(6));
+        setLongitude(position.coords.longitude.toFixed(6));
+        setLocating(false);
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          setError("Location permission denied. Enter coordinates manually.");
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          setError("Your location is unavailable.");
+        } else {
+          setError("Finding your location took too long. Try again or enter coordinates manually.");
+        }
+
+        setLocating(false);
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 10000,
+      }
+    );
+  }
 
 
   const validCoordinates =
@@ -121,7 +122,7 @@ function handleCurrentLocation() {
   ) {
     event.preventDefault();
 
-    if (!isReady || !photo || submitting) return;
+    if (!isReady || !photo || submitting || locating) return;
 
     setSubmitting(true);
     setError(null);
@@ -134,7 +135,7 @@ function handleCurrentLocation() {
       formData.append("photo", photo);
       formData.append("latitude", latitude);
       formData.append("longitude", longitude);
-      formData.append("visibility", "PRIVATE");
+      formData.append("visibility", visibility);
 
       const response = await fetch("/api/post", {
         method: "POST",
@@ -153,6 +154,7 @@ function handleCurrentLocation() {
       setPhoto(null);
       setLatitude("");
       setLongitude("");
+      setVisibility("PRIVATE");
       setSuccess(true);
 
       if (fileInputRef.current) {
@@ -216,7 +218,7 @@ function handleCurrentLocation() {
               className="mt-4 max-h-80 w-full rounded-lg object-contain"
             />
           )}
-        </div>      
+        </div>
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">Location</h2>
 
@@ -248,6 +250,7 @@ function handleCurrentLocation() {
             min="-90"
             max="90"
             value={latitude}
+            disabled={locating}
             onChange={(event) => setLatitude(event.target.value)}
             className="w-full rounded-lg border p-3"
             required
@@ -266,11 +269,49 @@ function handleCurrentLocation() {
             min="-180"
             max="180"
             value={longitude}
+            disabled={locating}
             onChange={(event) => setLongitude(event.target.value)}
             className="w-full rounded-lg border p-3"
             required
           />
         </div>
+        <fieldset className="space-y-3">
+          <legend className="font-medium">Post visibility</legend>
+
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border p-4">
+            <input
+              type="radio"
+              name="visibility"
+              value="PRIVATE"
+              checked={visibility === "PRIVATE"}
+              onChange={() => setVisibility("PRIVATE")}
+              className="accent-signal"
+            />
+
+            <span>
+              <span className="block font-medium">Private</span>
+              <span className="block text-sm opacity-70">
+                Only you can access this post.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border p-4">
+            <input
+              type="radio"
+              name="visibility"
+              value="PUBLIC"
+              checked={visibility === "PUBLIC"}
+              onChange={() => setVisibility("PUBLIC")}
+              className="accent-signal" />
+            <span>
+              <span className="block font-medium">Public</span>
+              <span className="block text-sm opacity-70">
+                Other users can access this post.
+              </span>
+            </span>
+          </label>
+        </fieldset>
       </fieldset>
 
       {error && (
