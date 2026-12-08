@@ -29,86 +29,70 @@ export async function POST(request: Request) {
     const userId = await currentUserId();
     const contentType = request.headers.get("content-type") ?? "";
 
-    let caption: string;
-    let latitude: number;
-    let longitude: number;
-    let photoBlobName: string;
-    let visibility: "PUBLIC" | "PRIVATE" = "PRIVATE";
-    let photo: File | null = null;
-
-    if (contentType.includes("multipart/form-data")) {
-      const formData = await request.formData();
-
-      const captionValue = formData.get("caption");
-      const latitudeValue = formData.get("latitude");
-      const longitudeValue = formData.get("longitude");
-      const photoValue = formData.get("photo");
-      const visibilityValue = formData.get("visibility");
-
-      if (
-        typeof captionValue !== "string" ||
-        typeof latitudeValue !== "string" ||
-        typeof longitudeValue !== "string" ||
-        !latitudeValue.trim() ||
-        !longitudeValue.trim()
-      ) {
-        return errorResponse("Invalid post data");
-      }
-
-      caption = captionValue.trim();
-      latitude = Number(latitudeValue);
-      longitude = Number(longitudeValue);
-
-      if (!(photoValue instanceof File) || photoValue.size === 0) {
-        return errorResponse("A photograph is required");
-      }
-
-      if (!ALLOWED_IMAGE_TYPES.includes(photoValue.type)) {
-        return errorResponse("Only JPG, PNG and WebP images are allowed");
-      }
-
-      if (photoValue.size > MAX_ATTACHMENT_BYTES) {
-        return errorResponse("Photo must not exceed 5 MB", 413);
-      }
-
-      if (
-        visibilityValue !== null &&
-        visibilityValue !== "PUBLIC" &&
-        visibilityValue !== "PRIVATE"
-      ) {
-        return errorResponse("Invalid visibility");
-      }
-
-      visibility = visibilityValue === "PUBLIC" ? "PUBLIC" : "PRIVATE";
-      photo = photoValue;
-      photoBlobName = "";
-    } else {
-      // Preserve the existing JSON request format.
-      const body = await request.json();
-
-      if (
-        typeof body.caption !== "string" ||
-        typeof body.photoBlobName !== "string" ||
-        typeof body.latitude !== "number" ||
-        typeof body.longitude !== "number"
-      ) {
-        return errorResponse("Invalid post data");
-      }
-
-      if (
-        body.visibility !== undefined &&
-        body.visibility !== "PUBLIC" &&
-        body.visibility !== "PRIVATE"
-      ) {
-        return errorResponse("Invalid visibility");
-      }
-
-      caption = body.caption.trim();
-      latitude = body.latitude;
-      longitude = body.longitude;
-      photoBlobName = body.photoBlobName;
-      visibility = body.visibility ?? "PRIVATE";
+    // Only accept multipart form submissions.
+    if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
+      return errorResponse(
+        "Only multipart form data is accepted",
+        415,
+        "UNSUPPORTED_MEDIA_TYPE"
+      );
     }
+
+    let formData: FormData;
+
+    try {
+      formData = await request.formData();
+    } catch {
+      return errorResponse("Invalid multipart form data");
+    }
+
+    // Clients must never choose an existing blob name.
+    if (formData.has("photoBlobName")) {
+      return errorResponse("Client-supplied blob names are not allowed");
+    }
+
+    const captionValue = formData.get("caption");
+    const latitudeValue = formData.get("latitude");
+    const longitudeValue = formData.get("longitude");
+    const photo = formData.get("photo");
+    const visibilityValue = formData.get("visibility");
+
+    if (
+      typeof captionValue !== "string" ||
+      typeof latitudeValue !== "string" ||
+      typeof longitudeValue !== "string" ||
+      !latitudeValue.trim() ||
+      !longitudeValue.trim()
+    ) {
+      return errorResponse("Invalid post data");
+    }
+
+    const caption = captionValue.trim();
+    const latitude = Number(latitudeValue);
+    const longitude = Number(longitudeValue);
+
+    if (!(photo instanceof File) || photo.size === 0) {
+      return errorResponse("A photograph is required");
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(photo.type)) {
+      return errorResponse("Only JPG, PNG and WebP images are allowed");
+    }
+
+    if (photo.size > MAX_ATTACHMENT_BYTES) {
+      return errorResponse("Photo must not exceed 5 MB", 413);
+    }
+
+    if (
+      visibilityValue !== null &&
+      visibilityValue !== "PUBLIC" &&
+      visibilityValue !== "PRIVATE"
+    ) {
+      return errorResponse("Invalid visibility");
+    }
+
+    const visibility =
+      visibilityValue === "PUBLIC" ? "PUBLIC" : "PRIVATE";
 
     if (
       !Number.isFinite(latitude) ||
@@ -127,19 +111,22 @@ export async function POST(request: Request) {
     });
 
     if (!user || !user.isActive) {
-      return errorResponse("User not found or inactive", 401, "UNAUTHORIZED");
-    }
-
-    const postId = randomUUID();
-
-    if (photo) {
-      photoBlobName = await uploadAttachment(
-        postId,
-        photo.name,
-        photo.type,
-        await photo.arrayBuffer()
+      return errorResponse(
+        "User not found or inactive",
+        401,
+        "UNAUTHORIZED"
       );
     }
+
+    // The server generates the post ID and blob name.
+    const postId = randomUUID();
+
+    const photoBlobName = await uploadAttachment(
+      postId,
+      photo.name,
+      photo.type,
+      await photo.arrayBuffer()
+    );
 
     const post = await prisma.post.create({
       data: {
