@@ -11,6 +11,7 @@ under `docs/specs/<domain>/<feature>.md`. Infrastructure specs start from
 | [map/my-map.md](map/my-map.md) | feature | The signed-in user's NYC map of their own posts | — |
 | [database/migrations.md](database/migrations.md) | infrastructure | The shared database migration runner and schema history | — |
 | [posts/post-photo.md](posts/post-photo.md) | feature | Fetching a visible post's photo | — |
+| [posts/create-post.md](posts/create-post.md) | feature | Creating posts with photo uploads, location selection and visibility controls | — |
 | [posts/likes.md](posts/likes.md) | feature | Liking and unliking a visible post | — |
 | [posts/like-button.md](posts/like-button.md) | feature | The like button's states, including pending and failed | — |
 | [posts/likes-screen.md](posts/likes-screen.md) | feature | The posts screen with loading, empty and error states | — |
