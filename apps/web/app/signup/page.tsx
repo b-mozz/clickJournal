@@ -1,5 +1,5 @@
-import { SignupForm } from "@/components/signup";
+import { redirect } from "next/navigation";
 
-export default function(){
-    return <SignupForm/>
+export default function SignupPage() {
+  redirect("/login");
 }

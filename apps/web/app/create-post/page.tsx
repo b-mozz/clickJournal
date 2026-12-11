@@ -1,8 +1,25 @@
 
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import {
+  currentUserId,
+  UnauthenticatedError,
+} from "@clickjournal/auth";
 import CreatePostForm from "../create-post-form";
 
-export default function CreatePostPage() {
+export const dynamic = "force-dynamic";
+
+export default async function CreatePostPage() {
+  try {
+    await currentUserId();
+  } catch (error) {
+    if (error instanceof UnauthenticatedError) {
+      redirect("/login?callbackUrl=/create-post");
+    }
+
+    throw error;
+  }
+
   return (
     <main className="mx-auto max-w-xl px-6 py-10">
       <Link href="/map" className="text-sm underline">

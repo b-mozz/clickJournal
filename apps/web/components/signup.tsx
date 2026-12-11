@@ -23,7 +23,7 @@ export function SignupForm() {
             const data = await response.json();
 
             if(!response.ok){
-                throw new Error(data.message || "singup failed")
+                throw new Error(data.message || "signup failed")
             }
             setPending(false)
             setSuccess(true)
@@ -41,16 +41,20 @@ export function SignupForm() {
         }
         {
             success && (<p role="status" className="">Account successfully created!</p>)
-        }   
+        }
         <strong>ClickJournal</strong>
         <br></br>
         <div className="mt-4 flex flex-col gap-1.5">
             <label htmlFor="email">Email</label>
-            <input type="email" id="email" name="email" required 
+            <input type="email" id="email" name="email" required
             className="rounded-md border border-gray-400 px-2 py-2 focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"></input>
 
-            <label htmlFor="username">Username</label>
+            <label htmlFor="username">Create username</label>
             <input type="text" id="username" name="username" required
+            className="rounded-md border border-gray-400 px-2 py-2 focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"></input>
+
+            <label htmlFor="password">Create password</label>
+            <input type="password" id="password" name="password" required
             className="rounded-md border border-gray-400 px-2 py-2 focus:outline-2 focus:outline-offset-1 focus:outline-blue-500"></input>
         </div>
         <button type="submit" disabled={pending}

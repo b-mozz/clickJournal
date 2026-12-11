@@ -4,7 +4,10 @@
 //   DELETE /api/posts/:postId/likes  → unlike (idempotent)
 // The acting user always comes from currentUserId(), never from the request body.
 
-import { currentUserId } from "@clickjournal/auth";
+import {
+  currentUserId,
+  UnauthenticatedError,
+} from "@clickjournal/auth";
 import {
   getLikeState,
   likeParamsSchema,
@@ -39,6 +42,10 @@ async function handle(
     if (!state) return error(404, "NOT_FOUND", "Post not found");
     return Response.json(state);
   } catch (err) {
+    if (err instanceof UnauthenticatedError) {
+      return error(401, "UNAUTHENTICATED", "Sign in to continue");
+    }
+
     log.error({ err, action }, "likes route failed");
     return error(500, "INTERNAL_ERROR", "Something went wrong");
   }
