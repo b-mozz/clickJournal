@@ -2,7 +2,10 @@
 //   GET /api/posts/:postId/photo → image bytes (200) or { error } (400/404/500)
 // The acting user always comes from currentUserId().
 
-import { currentUserId } from "@clickjournal/auth";
+import {
+  currentUserId,
+  UnauthenticatedError,
+} from "@clickjournal/auth";
 import { getVisiblePhotoBlobName, postParamsSchema } from "@clickjournal/domain";
 import { log } from "@clickjournal/log";
 import { downloadAttachment } from "@clickjournal/services";
@@ -32,10 +35,14 @@ export async function GET(_req: Request, context: RouteContext) {
     return new Response(photo.data as Uint8Array<ArrayBuffer>, {
       headers: {
         "Content-Type": photo.contentType,
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (err) {
+    if (err instanceof UnauthenticatedError) {
+      return error(401, "UNAUTHENTICATED", "Sign in to continue");
+    }
+
     log.error({ err, action: "photo" }, "photo route failed");
     return error(500, "INTERNAL_ERROR", "Something went wrong");
   }

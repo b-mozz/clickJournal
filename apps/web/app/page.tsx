@@ -30,13 +30,13 @@ export default function Landing() {
           className="mt-8 flex w-full max-w-sm flex-col gap-3 min-[360px]:flex-row"
         >
           <Link
-            href="/signup"
+            href="/login"
             className="flex min-h-11 flex-1 items-center justify-center rounded-full bg-signal px-6 py-3 font-medium text-on-signal transition-colors hover:bg-signal-strong"
           >
             Sign up
           </Link>
           <Link
-            href="/sign-in"
+            href="/login"
             className="flex min-h-11 flex-1 items-center justify-center rounded-full border border-white/80 px-6 py-3 font-medium text-white transition-colors hover:bg-white/10"
           >
             Sign in

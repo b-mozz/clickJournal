@@ -33,19 +33,67 @@ enum PostVisibility {
 
 
 
-model User {
-  id String @id @default(uuid())
-  username String @unique
-  email String @unique
-  isPublic PostVisibility @default(PRIVATE)
-  isActive Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  passwordHash String @map("password_hash")
 
+model User {
+  id            String         @id @default(uuid())
+  username      String         @unique
+  email         String         @unique
+  isPublic      PostVisibility @default(PRIVATE)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  passwordHash  String         @map("password_hash")
+
+  // Auth.js profile fields
+  name          String?
+  emailVerified DateTime?
+  image         String?
+
+  // Existing application relationships
   posts               Post[]
   friendshipsSent     Friendship[] @relation("FriendshipRequester")
   friendshipsReceived Friendship[] @relation("FriendshipReceiver")
+
+  // Authentication relationships
+  accounts Account[]
+  sessions Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires      DateTime
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
 }
 
 model Post {
