@@ -148,3 +148,188 @@ describe("respondToFriendRequest", () => {
     expect((await prisma.friendship.findUniqueOrThrow({ where: { id } })).status).toBe("DECLINED");
   });
 });
+
+describe("searchFriendUsers", () => {
+  it("finds users by username without case sensitivity", async () => {
+    const users = await domain.searchFriendUsers(ALICE, "BOB");
+
+    expect(users).toEqual([
+      {
+        id: BOB,
+        username: "bob",
+        name: null,
+      },
+    ]);
+  });
+
+  it("finds users by display name", async () => {
+    await prisma.user.update({
+      where: { id: BOB },
+      data: { name: "Robert Photographer" },
+    });
+
+    const users = await domain.searchFriendUsers(
+      ALICE,
+      "photographer"
+    );
+
+    expect(users).toEqual([
+      {
+        id: BOB,
+        username: "bob",
+        name: "Robert Photographer",
+      },
+    ]);
+  });
+
+  it("excludes the current user and inactive users", async () => {
+    expect(
+      await domain.searchFriendUsers(ALICE, "alice")
+    ).toEqual([]);
+
+    expect(
+      await domain.searchFriendUsers(ALICE, "gone")
+    ).toEqual([]);
+  });
+
+  it("rejects empty, short and overly long searches", async () => {
+    expect(
+      await domain.searchFriendUsers(ALICE, "")
+    ).toEqual([]);
+
+    expect(
+      await domain.searchFriendUsers(ALICE, "a")
+    ).toEqual([]);
+
+    expect(
+      await domain.searchFriendUsers(ALICE, "a".repeat(81))
+    ).toEqual([]);
+  });
+});
+
+describe("listMyFriendships", () => {
+  it("returns empty lists for users without friendships", async () => {
+    expect(
+      await domain.listMyFriendships(ALICE)
+    ).toEqual({
+      incoming: [],
+      outgoing: [],
+      friends: [],
+    });
+  });
+
+  it("separates incoming and outgoing requests", async () => {
+    const request = await pendingAliceToBob();
+
+    const alice = await domain.listMyFriendships(ALICE);
+    const bob = await domain.listMyFriendships(BOB);
+
+    expect(alice.incoming).toEqual([]);
+    expect(alice.outgoing).toEqual([
+      {
+        id: request.id,
+        user: {
+          id: BOB,
+          username: "bob",
+          name: null,
+        },
+      },
+    ]);
+
+    expect(bob.outgoing).toEqual([]);
+    expect(bob.incoming).toEqual([
+      {
+        id: request.id,
+        user: {
+          id: ALICE,
+          username: "alice",
+          name: null,
+        },
+      },
+    ]);
+
+    expect(alice.friends).toEqual([]);
+    expect(bob.friends).toEqual([]);
+  });
+
+  it("lists accepted friends for both users", async () => {
+    const { id } = await pendingAliceToBob();
+
+    await domain.respondToFriendRequest(
+      BOB,
+      id,
+      "ACCEPTED"
+    );
+
+    const alice = await domain.listMyFriendships(ALICE);
+    const bob = await domain.listMyFriendships(BOB);
+
+    expect(alice.friends).toHaveLength(1);
+    expect(alice.friends[0].user.id).toBe(BOB);
+
+    expect(bob.friends).toHaveLength(1);
+    expect(bob.friends[0].user.id).toBe(ALICE);
+
+    expect(alice.outgoing).toEqual([]);
+    expect(bob.incoming).toEqual([]);
+  });
+
+  it("excludes declined requests and unrelated friendships", async () => {
+    const { id } = await pendingAliceToBob();
+
+    await domain.respondToFriendRequest(
+      BOB,
+      id,
+      "DECLINED"
+    );
+
+    expect(
+      await domain.listMyFriendships(ALICE)
+    ).toEqual({
+      incoming: [],
+      outgoing: [],
+      friends: [],
+    });
+
+    await domain.sendFriendRequest(ALICE, CAROL);
+
+    expect(
+      await domain.listMyFriendships(BOB)
+    ).toEqual({
+      incoming: [],
+      outgoing: [],
+      friends: [],
+    });
+  });
+});
+//regression tests for friendships
+it("excludes users with declined or blocked relationships from search", async () => {
+  const { id } = await pendingAliceToBob();
+
+  await domain.respondToFriendRequest(
+    BOB,
+    id,
+    "DECLINED"
+  );
+
+  expect(
+    await domain.searchFriendUsers(ALICE, "bob")
+  ).toEqual([]);
+
+  expect(
+    await domain.searchFriendUsers(BOB, "alice")
+  ).toEqual([]);
+
+  await prisma.friendship.update({
+    where: { id },
+    data: { status: "BLOCKED" },
+  });
+
+  expect(
+    await domain.searchFriendUsers(ALICE, "bob")
+  ).toEqual([]);
+
+  expect(
+    await domain.searchFriendUsers(BOB, "alice")
+  ).toEqual([]);
+});
