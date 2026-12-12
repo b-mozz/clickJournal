@@ -85,3 +85,122 @@ export async function respondToFriendRequest(
   }
   return { ok: true, friendship };
 }
+// Public profile fields used by the Friends interface.
+// Never return emails, password hashes or OAuth credentials.
+const friendProfileSelect = {
+  id: true,
+  username: true,
+  name: true,
+} as const;
+
+// Find active users by their display name or username.
+export async function searchFriendUsers(
+  userId: string,
+  search: string
+) {
+  const query = search.trim();
+
+  if (query.length < 2 || query.length > 80) {
+    return [];
+  }
+
+  return prisma.user.findMany({
+  where: {
+    id: { not: userId },
+    isActive: true,
+    friendshipsSent: {
+      none: {
+        receiverId: userId,
+        status: { in: ["DECLINED", "BLOCKED"] },
+      },
+    },
+    friendshipsReceived: {
+      none: {
+        requesterId: userId,
+        status: { in: ["DECLINED", "BLOCKED"] },
+      },
+    },
+    OR: [
+        {
+          username: {
+            contains: query,
+            mode: "insensitive",
+          },
+        },
+        {
+          name: {
+            contains: query,
+            mode: "insensitive",
+          },
+        },
+      ],
+    },
+    select: friendProfileSelect,
+    orderBy: { username: "asc" },
+    take: 20,
+  });
+}
+
+// Return friendships involving the signed-in user only.
+export async function listMyFriendships(userId: string) {
+  const relationships = await prisma.friendship.findMany({
+    where: {
+      OR: [
+        { requesterId: userId },
+        { receiverId: userId },
+      ],
+      status: {
+        in: ["PENDING", "ACCEPTED"],
+      },
+      requester: { isActive: true },
+      receiver: { isActive: true },
+    },
+    select: {
+      id: true,
+      requesterId: true,
+      receiverId: true,
+      status: true,
+      requester: {
+        select: friendProfileSelect,
+      },
+      receiver: {
+        select: friendProfileSelect,
+      },
+    },
+    orderBy: { id: "asc" },
+  });
+
+  const incoming = relationships
+    .filter(
+      (item) =>
+        item.status === "PENDING" &&
+        item.receiverId === userId
+    )
+    .map((item) => ({
+      id: item.id,
+      user: item.requester,
+    }));
+
+  const outgoing = relationships
+    .filter(
+      (item) =>
+        item.status === "PENDING" &&
+        item.requesterId === userId
+    )
+    .map((item) => ({
+      id: item.id,
+      user: item.receiver,
+    }));
+
+  const friends = relationships
+    .filter((item) => item.status === "ACCEPTED")
+    .map((item) => ({
+      id: item.id,
+      user:
+        item.requesterId === userId
+          ? item.receiver
+          : item.requester,
+    }));
+
+  return { incoming, outgoing, friends };
+}
