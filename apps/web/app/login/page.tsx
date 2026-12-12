@@ -25,7 +25,18 @@ export default async function LoginPage({
 
   return (
     <main className="space-y-6">
-      <h1 className="text-2xl font-bold text-center">ClickJournal</h1>
+      <div className="flex flex-col items-center gap-3 pt-6">
+      <img
+        src="/logo.svg"
+        alt=""
+        width={80}
+        height={80}
+        className="rounded-2xl"
+      />
+      <h1 className="text-2xl font-bold text-center">
+        ClickJournal
+      </h1>
+    </div>
       {message && (
         <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
           {message}

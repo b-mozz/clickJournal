@@ -313,9 +313,16 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
       <header className="glass absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full p-1 text-sm">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-full px-4 text-xs font-medium uppercase tracking-[0.25em] hover:bg-white/10"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium uppercase tracking-[0.1em] hover:bg-white/10 sm:gap-2 sm:px-3 sm:tracking-[0.15em]"
         >
-          ClickJournal
+          <img
+            src="/logo.svg"
+            alt=""
+            width={26}
+            height={26}
+            className="size-6 shrink-0 rounded-lg sm:size-[26px]"
+          />
+          <span>ClickJournal</span>
         </Link>
 
         <span aria-hidden className="h-4 w-px bg-white/25" />

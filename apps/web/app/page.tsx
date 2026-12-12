@@ -16,9 +16,18 @@ export default function Landing() {
       <div aria-hidden="true" className="absolute inset-0 bg-[#161b21]/70" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-6 text-center">
-        <p className="mb-8 text-sm font-medium uppercase tracking-[0.25em]">
+      <div className="mb-8 flex flex-col items-center gap-3">
+        <Image
+          src="/logo.svg"
+          alt=""
+          width={72}
+          height={72}
+          className="rounded-2xl"
+        />
+        <p className="text-sm font-medium uppercase tracking-[0.25em]">
           ClickJournal
         </p>
+      </div>
         <h1 className="animate-rise-in text-[clamp(2.5rem,7vw,5.5rem)] leading-none font-semibold tracking-[-0.02em]">
           Get out there.
         </h1>
