@@ -15,5 +15,6 @@ under `docs/specs/<domain>/<feature>.md`. Infrastructure specs start from
 | [posts/likes.md](posts/likes.md) | feature | Liking and unliking a visible post | — |
 | [posts/like-button.md](posts/like-button.md) | feature | The like button's states, including pending and failed | — |
 | [posts/likes-screen.md](posts/likes-screen.md) | feature | The posts screen with loading, empty and error states | — |
-
-| [posts/likes.md](posts/likes.md) | feature | Liking and unliking a visible post | — |
+| [friends/friendship.md](friends/friendship.md) | feature | Friendship requests and relationship states | — |
+| [friends/friends-ui.md](friends/friends-ui.md) | feature | Friend search and request management | — |
+| [azure-deployment.md](azure-deployment.md) | infrastructure | Cloud hosting, networking, secrets and persistence | [ADR-0001](../adr/0001-containerized-azure-deployment.md) |
