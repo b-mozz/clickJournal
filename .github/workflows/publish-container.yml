@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - marilynech/cloud-deployment
+      - marilynech/shared-memories
 
 permissions:
   contents: read

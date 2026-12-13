@@ -8,13 +8,20 @@ captions, and geographic locations on an interactive map.
 
 ## Features
 
+
+## Features
+
 - Interactive personal memory map with photograph markers.
 - Photo uploads with captions and geographic coordinates.
 - Browser geolocation and manual location entry.
-- Searchable My Places collection.
+- NYC coordinate validation.
+- Searchable My Places and Friends' Places collections.
 - GitHub OAuth authentication.
 - Friend discovery, requests, and acceptance.
-- Public and private post visibility.
+- Private, friends-only and public post visibility.
+- Shared photographs and likes between accepted friends.
+- Owner-only post deletion with confirmation.
+- Responsive desktop and mobile navigation.
 - Persistent database and photograph storage.
 - Containerized cloud hosting with HTTPS.
 
@@ -197,8 +204,15 @@ Azure Container Apps runs the web container. Database,
 storage, and authentication credentials are supplied through
 Azure secret references rather than committed configuration.
 
-The staging website uses HTTPS and an IP allowlist to
-restrict access to approved testers.
+The staging website is publicly reachable over HTTPS.
+Protected application features require GitHub authentication.
+
+The application connects to PostgreSQL using a restricted
+database role rather than the database administrator account.
+
+Database connectivity currently uses the Azure services
+firewall rule. This is a staging networking compromise,
+not a private production network configuration.
 
 The application exposes `/api/health` for database
 connectivity verification.
@@ -263,9 +277,9 @@ Local development and cloud staging use separate databases.
 New accounts start without memories.
 
 ### Why can I not access the staging website?
-
-Staging access is restricted by an IP allowlist.
-Contact the deployment maintainer to request access.
+Verify internet connectivity, application health and GitHub
+authentication. Contact the deployment maintainer if the
+application remains unavailable.
 
 ### Why does the health endpoint return HTTP 503?
 

@@ -165,6 +165,27 @@ Verify the cloud environment from an approved network:
 Use non-sensitive test photographs and public landmark
 coordinates for shared evidence.
 
+
+## Staging security configuration
+
+- Public HTTPS ingress supports authenticated testing
+  across different devices and networks.
+- GitHub OAuth provides application authentication.
+- PostgreSQL connections require TLS.
+- The application uses a restricted database role.
+- Database administrator credentials are reserved for
+  administrative and migration operations.
+- Runtime credentials are supplied through Azure secrets.
+- Anonymous photograph storage access is disabled.
+- Photograph retrieval enforces post visibility rules.
+- Azure services firewall access is a temporary staging
+  networking compromise.
+- Private networking and stable outbound connectivity
+  remain future infrastructure improvements.
+- Container publishing is automated, while deployment
+  and rollback remain manual operations.
+
+
 ## Key ADRs
 
 - [ADR-0001: Containerized Azure deployment](../adr/0001-containerized-azure-deployment.md)

@@ -4,9 +4,10 @@ type: feature
 # A user can send a friend request, and the receiver can accept or decline it
 
 ## Why
-Friendship decides who sees `FRIENDS` and `CLOSE_FRIENDS` posts. Before two
-people are friends, one asks and the other answers; nobody becomes someone's
-friend without agreeing to it.
+Accepted friendships determine access to FRIENDS posts.
+Before two people become friends, one sends a request
+and the other accepts it. CLOSE_FRIENDS sharing remains
+outside the current implementation.
 
 ## Where it lives
 - `packages/db/prisma/schema.prisma` — `Friendship` model, unique `(requesterId, receiverId)`
@@ -65,13 +66,12 @@ stateDiagram-v2
 ## Verify
 - `pnpm test` runs `tests/integration/friendships.test.ts`.
 - With `pnpm dev` running and two users in the database:
-
-  ```bash
-  curl -s -X POST localhost:3000/api/friendships -H 'x-user-id: <alice>' \
-    -H 'content-type: application/json' -d '{"receiverId":"<bob>"}'
-  curl -s -X PATCH localhost:3000/api/friendships/<id> -H 'x-user-id: <bob>' \
-    -H 'content-type: application/json' -d '{"status":"ACCEPTED"}'
-  ```
+- Run `pnpm test:integration`.
+- Sign in using two separate GitHub accounts.
+- Send a friend request from one account.
+- Accept the request from the receiving account.
+- Verify that both accounts display the accepted friendship.
+- Verify that accepted friends can access FRIENDS posts.
 
   Repeating the `PATCH` with `x-user-id: <alice>` returns `404`.
 
@@ -88,7 +88,6 @@ stateDiagram-v2
   `FRIEND_ACCEPTED` exist, but there is no `Notification` model yet.
 
 ## Out of scope
-- Listing friends or pending requests: not specified yet.
-- Using friendship for post visibility (`FRIENDS`, `CLOSE_FRIENDS`): owned
-  by the post specs; not specified yet.
-- Notifications for requests and acceptances: not specified yet.
+- CLOSE_FRIENDS sharing.
+- Unfriending and blocking controls.
+- Friendship notifications.
