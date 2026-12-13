@@ -25,8 +25,9 @@ ClickJournal allows users to document places they have visited through photograp
 - **Preview.** A selected photograph is displayed before submission. Temporary object URLs are revoked when no longer needed.
 - **Location.** Users can enter latitude and longitude manually or request their current location using browser geolocation.
 - **Location permission.** Geolocation is requested only after the user clicks the location button. Permission denial, unavailable location and timeout errors are displayed without preventing manual coordinate entry.
-- **Coordinate validation.** Latitude must be between -90 and 90, and longitude must be between -180 and 180.
-- **Visibility.** Users can select PRIVATE or PUBLIC. PRIVATE is the default and is restored after successful submission.
+
+- **Coordinate validation.** Coordinates must be within the supported NYC map area: latitude 40.49 to 40.92 and longitude -74.26 to -73.70. Both the frontend and backend enforce these boundaries. Unsupported locations are rejected before photograph upload.
+- **Visibility.** Users can select PRIVATE, FRIENDS or PUBLIC. PRIVATE is the default and is restored after successful submission. FRIENDS allows accepted friends to access the post. PUBLIC allows other authenticated users to access the post.
 - **Submission.** The form sends multipart form data to the server. Submission is disabled while required fields are incomplete, a photograph is uploading or a location request is pending.
 - **Success.** After successful submission, the form clears its fields and displays a confirmation message.
 - **Failure.** Errors are displayed to the user, and form values are preserved for retrying.
@@ -43,7 +44,7 @@ Accepts `multipart/form-data` containing:
 | photo | File | Yes |
 | latitude | number represented as a string | Yes |
 | longitude | number represented as a string | Yes |
-| visibility | PRIVATE or PUBLIC | No |
+| visibility | PRIVATE, FRIENDS or PUBLIC | No |
 
 Visibility defaults to PRIVATE when omitted.
 
@@ -113,7 +114,9 @@ Manual verification performed:
 
 - The personal map displays only the current user's posts within the existing NYC bounding box.
 - PUBLIC visibility does not automatically display posts on other users' personal maps.
-- The current branch uses the development identity stub. Real session-based authentication requires integration with the authentication feature.
+- Post creation requires an authenticated GitHub session through Auth.js.
+- Friends-only and public posts from accepted friends appear in the Friends' Places map view.
+- Previously created posts outside the supported NYC area remain excluded from the map.
 - File validation checks declared MIME types, not the actual image contents.
 - Multipart request size limits should also be enforced before request parsing in production.
 - Failed database writes after successful uploads may leave unused blobs in storage.
@@ -122,10 +125,6 @@ Manual verification performed:
 
 ## Out of scope
 
-- Interactive map-based location selection.
-- Automatic extraction of photograph location metadata.
-- Photograph resizing and thumbnails.
-- Editing or deleting existing posts.
-- Public post discovery and friends' maps.
-- Authentication implementation.
-- Signup page redesign.
+- Editing existing posts.
+- Permanent photograph and database record deletion.
+- Public post discovery beyond accepted friends.

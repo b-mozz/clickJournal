@@ -13,12 +13,16 @@ import { formatPostDate } from "./format-date";
 import { applyMapTheme } from "./map-theme";
 
 
+
 export type MapPin = {
   id: string;
   caption: string | null;
   latitude: number;
   longitude: number;
-  createdAt: string; // ISO
+  createdAt: string;
+  isOwner?: boolean;
+  authorName?: string;
+  visibility?: "PUBLIC" | "FRIENDS";
 };
 
 type Bounds = { west: number; south: number; east: number; north: number };
@@ -48,7 +52,24 @@ function cameraMark(): SVGSVGElement {
   return svg;
 }
 
-export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
+
+
+export function MyMap({
+  pins: myPins,
+  friendPins = [],
+  bounds,
+  signOutAction,
+}: {
+  pins: MapPin[];
+  friendPins?: MapPin[];
+  bounds: Bounds;
+  signOutAction?: () => Promise<void>;
+}) {
+  const [mapView, setMapView] =
+    useState<"mine" | "friends">("mine");
+
+  const pins =
+    mapView === "mine" ? myPins : friendPins;
   const containerRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
@@ -103,8 +124,14 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
       mapRef.current = m;
       setMapReady(true);
       m.on("style.load", () => applyMapTheme(m));
-      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      m.addControl(
+        new maplibregl.NavigationControl({ showCompass: false }),
+        "top-right"
+      );
 
+      m.getContainer()
+        .querySelector<HTMLElement>(".maplibregl-ctrl-top-right")
+        ?.classList.add("mt-32", "md:mt-0");
       const locationEl = document.createElement("div");
       locationEl.className = "flex size-11 items-center justify-center";
       locationEl.setAttribute("role", "img");
@@ -310,59 +337,95 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
 
   return (
     <>
-      <header className="glass absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full p-1 text-sm">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium uppercase tracking-[0.1em] hover:bg-white/10 sm:gap-2 sm:px-3 sm:tracking-[0.15em]"
-        >
-          <img
-            src="/logo.svg"
-            alt=""
-            width={26}
-            height={26}
-            className="size-6 shrink-0 rounded-lg sm:size-[26px]"
-          />
-          <span>ClickJournal</span>
-        </Link>
 
-        <span aria-hidden className="h-4 w-px bg-white/25" />
+<header className="glass absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full p-1 text-sm">
+  <Link
+    href="/"
+    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium uppercase tracking-[0.1em] hover:bg-white/10 sm:px-3"
+  >
+    <img
+      src="/logo.svg"
+      alt=""
+      width={26}
+      height={26}
+      className="size-6 shrink-0 rounded-lg"
+    />
+    <span>ClickJournal</span>
+  </Link>
 
+  <span aria-hidden="true" className="h-4 w-px bg-white/25" />
+
+  <button
+    ref={placesButtonRef}
+    type="button"
+    onClick={togglePlaces}
+    aria-expanded={placesOpen}
+    aria-label={
+      mapView === "mine"
+        ? "Open My Places list"
+        : "Open Friends' Places list"
+    }
+    className="flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-white/80 hover:bg-white/10 sm:px-3"
+  >
+    <span>{pins.length}</span>
+
+    <span className="hidden sm:inline">
+      {pins.length === 1 ? "place" : "places"}
+    </span>
+
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+      className={`size-4 transition-transform ${
+        placesOpen ? "rotate-180" : ""
+      }`}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </button>
+
+  <span aria-hidden="true" className="h-4 w-px bg-white/25" />
+
+  <button
+    ref={friendsButtonRef}
+    type="button"
+    onClick={toggleFriends}
+    aria-label="Friends"
+    title="Friends"
+    aria-expanded={friendsOpen}
+    className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-white/80 hover:bg-white/10 sm:px-3"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-5"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+
+    <span className="hidden sm:inline">Friends</span>
+  </button>
+
+  {signOutAction && (
+    <>
+      <span aria-hidden="true" className="h-4 w-px bg-white/25" />
+
+      <form action={signOutAction}>
         <button
-          ref={placesButtonRef}
-          type="button"
-          onClick={togglePlaces}
-          aria-expanded={placesOpen}
-          className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-white/80 transition-colors hover:bg-white/10"
-        >
-          {pins.length} {pins.length === 1 ? "place" : "places"}
-
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-            className={`size-4 transition-transform ${
-              placesOpen ? "rotate-180" : ""
-            }`}
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-
-        <span
-          aria-hidden
-          className="h-4 w-px bg-white/25"
-        />
-
-        <button
-          ref={friendsButtonRef}
-          type="button"
-          onClick={toggleFriends}
-          aria-label="Friends"
-          title="Friends"
-          aria-expanded={friendsOpen}
-          className="flex min-h-11 items-center gap-2 rounded-full px-3 text-white/80 transition-colors hover:bg-white/10"
+          type="submit"
+          aria-label="Sign out"
+          title="Sign out"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
         >
           <svg
             viewBox="0 0 24 24"
@@ -371,19 +434,54 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            aria-hidden="true"
             className="size-5"
+            aria-hidden="true"
           >
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            <path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
           </svg>
-
-          <span className="hidden sm:inline">
-            Friends
-          </span>
         </button>
-      </header>
+      </form>
+    </>
+  )}
+</header>
+
+      <div className="glass absolute top-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full p-1 text-sm">
+        <button
+          type="button"
+          aria-pressed={mapView === "mine"}
+          onClick={() => {
+            setSelectedId(null);
+            setPlacesOpen(false);
+            setFriendsOpen(false);
+            setMapView("mine");
+          }}
+          className={`min-h-11 rounded-full px-4 font-medium transition-colors ${
+            mapView === "mine"
+              ? "bg-signal text-white"
+              : "text-white/80 hover:bg-white/10"
+          }`}
+        >
+          My Places
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={mapView === "friends"}
+          onClick={() => {
+            setSelectedId(null);
+            setPlacesOpen(false);
+            setFriendsOpen(false);
+            setMapView("friends");
+          }}
+          className={`min-h-11 rounded-full px-4 font-medium transition-colors ${
+            mapView === "friends"
+              ? "bg-signal text-white"
+              : "text-white/80 hover:bg-white/10"
+          }`}
+        >
+          Friends&apos; Places
+        </button>
+      </div>
       {/* MapLibre sets position:relative on its container, so it gets an inner
           div that fills a positioned wrapper instead of being positioned itself. */}
       <div className="absolute inset-0 bg-paper">
@@ -393,12 +491,14 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
       {pins.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
           <p className="rounded-lg bg-paper/90 px-6 py-4 text-center text-2xl font-semibold tracking-[-0.02em] text-ink shadow-md">
-            No places yet. Get out there.
+            {mapView === "mine"
+            ? "No places yet. Get out there."
+            : "No shared memories from friends yet."}
           </p>
         </div>
       )}
       <div
-  className="glass absolute right-3 bottom-3 left-3 z-10 flex min-h-11 flex-col items-stretch gap-2 rounded-lg px-4 py-2 text-sm sm:flex-row sm:items-center sm:justify-between md:right-4 md:bottom-4 md:left-auto"
+  className="glass absolute bottom-16 left-4 z-10 flex max-w-[calc(100%-2rem)] flex-col items-center gap-1 rounded-xl p-2 text-sm md:right-4 md:bottom-4 md:left-auto md:flex-row md:gap-2 md:px-4"
   style={{
     display: placesOpen || friendsOpen || selected ? "none" : undefined,
   }}
@@ -440,9 +540,28 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
           <button
             type="button"
             onClick={() => setConsentOpen(true)}
-            className="min-h-11 rounded-md px-3 font-medium hover:bg-white/10"
+            aria-label="Share location"
+            title="Share location"
+            className="flex size-11 items-center justify-center rounded-full hover:bg-white/10 md:w-auto md:gap-2 md:px-3"
           >
-            Share location
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-6"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="7" />
+              <circle cx="12" cy="12" r="2.5" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </svg>
+
+            <span className="hidden md:inline">
+              Share location
+            </span>
           </button>
         )}
       </div>
@@ -485,7 +604,7 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
       {!placesOpen && !friendsOpen && !selected && (
         <Link
           href="/create-post"
-          className="absolute bottom-40 md:bottom-24 right-4 z-10 flex min-h-11 items-center gap-2 rounded-full bg-signal px-5 py-3 font-medium text-on-signal shadow-lg transition-colors hover:bg-signal-strong"
+          className="absolute bottom-16 md:bottom-24 right-4 z-10 flex min-h-11 items-center gap-2 rounded-full bg-signal px-5 py-3 font-medium text-on-signal shadow-lg transition-colors hover:bg-signal-strong"
         >
           <span aria-hidden="true" className="text-xl">+</span>
           Create post
@@ -496,6 +615,7 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
           pins={pins}
           onSelect={selectPlace}
           onClose={closePlaces}
+          view={mapView}
         />
       )}
       {friendsOpen && (

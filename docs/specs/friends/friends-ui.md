@@ -51,8 +51,12 @@ Extends the existing friendship backend with an authenticated, responsive user i
 ## Limitations
 
 - Incoming requests are refreshed manually.
-- Real two-account browser testing remains outstanding.
-- Friendship-based photograph sharing is not implemented by this feature.
+- Friend discovery, requests and acceptance have been
+  verified using two authenticated accounts on Azure staging.
+- Shared photograph access is implemented separately in
+  the Friends' Places map feature.
+- Cross-account shared memories and privacy verification
+  remain pending.
 - Notifications, unfriending and blocking controls remain outside scope.
 - Concurrent opposite-direction requests remain an existing backend limitation.
 

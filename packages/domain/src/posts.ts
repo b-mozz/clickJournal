@@ -3,7 +3,10 @@
 
 import { prisma } from "@clickjournal/db";
 import { z } from "zod";
-import { visiblePostWhere } from "./visibility";
+import {
+  visiblePostWhere,
+  acceptedFriendWhere,
+} from "./visibility";
 
 export const postParamsSchema = z.object({
   postId: z.string().trim().min(1).max(100),
@@ -53,4 +56,84 @@ export async function getVisiblePhotoBlobName(
     select: { photoBlobName: true },
   });
   return post?.photoBlobName ?? null;
+}
+
+export type FriendMapPost = MapPost & {
+  authorName: string;
+  visibility: "PUBLIC" | "FRIENDS";
+};
+
+// Shared memories from accepted friends inside NYC.
+export async function listFriendsMapPosts(
+  userId: string
+): Promise<FriendMapPost[]> {
+  const posts = await prisma.post.findMany({
+    where: {
+      authorId: { not: userId },
+      author: acceptedFriendWhere(userId),
+      deletedAt: null,
+      visibility: { in: ["PUBLIC", "FRIENDS"] },
+      latitude: {
+        gte: NYC_BOUNDS.south,
+        lte: NYC_BOUNDS.north,
+      },
+      longitude: {
+        gte: NYC_BOUNDS.west,
+        lte: NYC_BOUNDS.east,
+      },
+    },
+    select: {
+      id: true,
+      caption: true,
+      latitude: true,
+      longitude: true,
+      createdAt: true,
+      visibility: true,
+      author: {
+        select: {
+          name: true,
+          username: true,
+        },
+      },
+    },
+    orderBy: [
+      { createdAt: "desc" },
+      { id: "asc" },
+    ],
+    take: MAP_POST_LIMIT,
+  });
+
+  return posts.map((post) => ({
+    id: post.id,
+    caption: post.caption,
+    latitude: post.latitude,
+    longitude: post.longitude,
+    createdAt: post.createdAt,
+    authorName:
+      post.author.name || post.author.username,
+    visibility:
+      post.visibility === "FRIENDS"
+        ? "FRIENDS"
+        : "PUBLIC",
+  }));
+}
+
+// Soft-delete a memory only when the caller owns it.
+export async function deleteOwnPost(
+  userId: string,
+  postId: string
+): Promise<boolean> {
+  const result = await prisma.post.updateMany({
+    where: {
+      id: postId,
+      authorId: userId,
+      author: { isActive: true },
+      deletedAt: null,
+    },
+    data: {
+      deletedAt: new Date(),
+    },
+  });
+
+  return result.count === 1;
 }

@@ -63,6 +63,25 @@ reference before changing network configuration.
 
 Never print DATABASE_URL.
 
+### Current staging network configuration
+
+The staging application uses the Azure services firewall
+rule to accommodate changing container outbound IP addresses.
+
+This rule allows connections from Azure services across
+subscriptions, not exclusively from ClickJournal.
+
+Database authentication remains required. The application
+uses a restricted database role instead of the database
+administrator account.
+
+This configuration is a temporary staging compromise.
+Private networking or controlled outbound connectivity
+should be evaluated before a production release.
+
+Do not broaden firewall access further without approval.
+
+
 ### 5. Retrieve the observed outbound IP
 
 Inside the container, run:
@@ -148,7 +167,8 @@ HTTP 200
 Confirm authenticated application access and verify
 existing memories remain available.
 
-Confirm the website IP allowlist remains unchanged.
+Confirm the intended HTTPS ingress configuration remains
+unchanged and protected endpoints require authentication.
 
 ## If this didn't work
 
