@@ -69,10 +69,41 @@ Successfully verified:
 ## Outstanding Verification
 
 - Browser-level private photograph access between two authenticated accounts. Domain-level visibility tests passed.
-- Production OAuth and Azure deployment configuration.
+- Stable Azure database networking and deployment reliability.
 - Production mobile testing.
 - Migration failure recovery between SQL execution and migration history recording.
 
 Existing users without linked OAuth accounts are not automatically linked by email. Account migration or linking requires a separate verified process.
 
 Local authentication testing was performed using isolated PostgreSQL and Azurite storage. The original development database and photograph storage were preserved.
+
+## Cloud Staging Validation
+
+Verified in the restricted Azure staging environment:
+
+- Separate GitHub OAuth application for cloud authentication.
+- Runtime credentials supplied through Azure secret references.
+- HTTPS ingress with IP-based access restrictions.
+- Successful GitHub OAuth sign-in.
+- Authenticated personal map rendering.
+- Database connectivity through the application health endpoint.
+- Photograph upload and retrieval using Azure Blob Storage.
+- Memory creation and My Places rendering.
+- Friends panel rendering.
+- Denial of website access from an unauthorized network.
+
+The staging database is separate from local development.
+Existing local accounts and memories are not automatically
+migrated to Azure.
+
+The outbound IP address of the container can change.
+Database firewall recovery is documented in the operational
+runbook.
+
+Cross-account friendship and private photograph authorization
+still require manual testing with separate authenticated users.
+
+See:
+
+- [Azure deployment specification](specs/azure-deployment.md)
+- [Azure database connectivity recovery](runbooks/azure-database-connectivity.md)

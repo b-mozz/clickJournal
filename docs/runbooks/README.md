@@ -31,3 +31,5 @@ Start from [`_template.md`](_template.md).
 
 | Runbook | When |
 |---|---|
+| [Azure deployment](azure-deployment.md) | Deploy a tested web container image |
+| [Azure database connectivity](azure-database-connectivity.md) | Recover from HTTP 503 database connectivity failures |

@@ -1,0 +1,17 @@
+.git
+.github
+.vscode
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/*.tsbuildinfo
+**/.env*
+**/.npmrc
+**/.pgdata
+**/.pglite
+**/.azurite
+**/.DS_Store
+packages/db/src/generated
+OneDrive/
+coverage/
