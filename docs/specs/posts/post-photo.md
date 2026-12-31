@@ -1,63 +1,104 @@
+
 ---
 type: feature
 ---
+
 # A user can fetch the photo of a post they can see
 
 ## Why
-A post is a photo taken at a place. Photos live in blob storage, not the
-database, so the browser needs one user-scoped URL per post to show the
-image.
+
+Photographs are stored in blob storage rather than directly
+in the database. ClickJournal provides an authenticated
+endpoint for retrieving photographs.
 
 ## Where it lives
-- `packages/domain/src/visibility.ts`: `visiblePostWhere`, the visibility
-  rule also used by likes ([likes.md](likes.md))
-- `packages/domain/src/posts.ts`: `postParamsSchema`, `getVisiblePhotoBlobName`
-- `apps/web/app/api/posts/[postId]/photo/route.ts`: the HTTP handler
-- Blob reads go through `downloadAttachment` in `@clickjournal/services`
+
+- `packages/domain/src/visibility.ts`: shared authorization.
+- `packages/domain/src/posts.ts`: `getVisiblePhotoBlobName`.
+- `apps/web/app/api/posts/[postId]/photo/route.ts`: HTTP handler.
+- `packages/services/src/storage.ts`: blob retrieval.
 
 ## Behavior
-- `GET /api/posts/:postId/photo` returns `200` with the photo's bytes and its
-  stored `Content-Type`, plus `Cache-Control: private, max-age=300`.
-- The acting user is always `currentUserId()`.
-- Visibility is the same rule as likes: the post is not soft-deleted and the
-  user is its author or its visibility is `PUBLIC`.
-- An unknown, soft-deleted or not-visible post returns `404 NOT_FOUND`.
-- A visible post whose blob is missing also returns `404 NOT_FOUND`, so a
-  client can't tell "no access" from "no file".
-- A blank `postId` returns `400 VALIDATION_ERROR`. Otherwise the rule is
-  the same as likes: any non-blank id up to 100 characters.
-- Unexpected failures return `500 INTERNAL_ERROR` and are logged.
-- Errors use the shape `{ error: { code, message } }`. The blob name never
-  appears in a response.
+
+`GET /api/posts/:postId/photo`
+
+Successful responses contain the original photograph bytes,
+stored Content-Type and the following cache header:
+
+`Cache-Control: private, no-store`
+
+The acting user is determined by `currentUserId()`.
+
+## Authorization
+
+A post must not be soft-deleted, its author must be active,
+and at least one of these conditions must be satisfied:
+
+- The authenticated viewer owns the post.
+- The post has PUBLIC visibility.
+- The post has FRIENDS visibility and the viewer has an
+  accepted friendship with its author.
+
+PRIVATE and CLOSE_FRIENDS posts remain accessible only
+to their owner.
+
+Unknown, deleted or inaccessible posts return HTTP 404.
+Missing photograph blobs also return HTTP 404.
+
+Internal blob names are never returned to the client.
+
+## API contract
+
+| Status | Behavior |
+|---|---|
+| 200 | Photograph successfully retrieved |
+| 400 | Invalid post ID |
+| 401 | Authentication required |
+| 404 | Post inaccessible, deleted, missing or blob missing |
+| 500 | Unexpected server failure |
+
+Errors use the shape `{ error: { code, message } }`.
+
+Post IDs must be non-blank and at most 100 characters.
 
 ## Examples
 
-| State / input | Behavior |
+| State or input | Behavior |
 |---|---|
-| Author requests their own post's photo, blob exists | 200, image bytes, stored content type |
-| Another user requests a `PUBLIC` post's photo | 200 |
-| Another user requests a `PRIVATE` post's photo | 404 `NOT_FOUND` |
-| Soft-deleted post | 404 `NOT_FOUND` |
-| Visible post, blob missing in storage | 404 `NOT_FOUND` |
-| `postId` is whitespace | 400 `VALIDATION_ERROR` |
+| Owner requests their own photograph | 200 |
+| Accepted friend requests a FRIENDS photograph | 200 |
+| Authenticated user requests a PUBLIC photograph | 200 |
+| Unrelated user requests a FRIENDS photograph | 404 |
+| Another user requests a PRIVATE photograph | 404 |
+| Another user requests a CLOSE_FRIENDS photograph | 404 |
+| User requests a deleted post's photograph | 404 |
+| Photograph blob is missing | 404 |
 
 ## Verify
-- `pnpm test:integration` (`tests/integration/map-posts.test.ts` covers
-  `getVisiblePhotoBlobName`) and the existing `likes.test.ts` both pass.
-- With `pnpm dev` running, `curl -i localhost:3000/api/posts/seed-1/photo`
-  returns 404 with the JSON error shape, because the seed blob does not
-  exist.
-- `curl -i -H 'x-user-id: someone-else' localhost:3000/api/posts/<a PRIVATE post id>/photo`
-  returns 404.
+
+- Run `pnpm test:integration`.
+- Review `tests/integration/map-posts.test.ts`.
+- Review `tests/integration/shared-memories.test.ts`.
+- Verify photograph retrieval using authenticated accounts.
+- Verify private photographs are inaccessible to other users.
+- Verify FRIENDS photographs require an accepted friendship.
+- Verify deleted photographs cannot be retrieved through
+  subsequent API requests.
 
 ## Constraints & decisions
-- The route streams the original blob. No resizing, because photos are
-  capped at 5 MB by storage (`MAX_ATTACHMENT_BYTES`).
-- The cache is `private`, because the response depends on who is asking,
-  so shared caches must not store it.
-- A missing blob returns 404, not 500. That keeps the card's "Photo
-  unavailable" fallback a single code path.
+
+- Photographs are limited to 5 MB.
+- The endpoint serves the original photograph.
+- Private, no-store caching prevents normal HTTP cache reuse
+  of authenticated photograph responses.
+- The storage container does not allow anonymous blob access.
+- Previously downloaded photographs cannot be recalled.
+- Soft deletion does not permanently remove the stored blob.
 
 ## Out of scope
-- Uploading photos. There is no spec yet.
-- Thumbnails and signed or CDN URLs. There is no spec yet.
+
+- Photograph resizing and thumbnail generation.
+- Signed storage URLs and CDN delivery.
+- Permanent photograph deletion.
+- Photograph uploading, documented in
+  [create-post.md](create-post.md).

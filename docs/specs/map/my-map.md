@@ -2,7 +2,7 @@
 type: feature
 ---
 
-# The map shows the signed-in user's own posts as pins across NYC
+# My Places and Friends' Places map
 
 ## Why
 
@@ -15,7 +15,7 @@ especially when multiple posts share the same location or their pins overlap.
 
 ## Where it lives
 
-- `packages/domain/src/posts.ts`: `listMyMapPosts`
+- `packages/domain/src/posts.ts`: `listMyMapPosts`, `listFriendsMapPosts` and `deleteOwnPost`
 - `apps/web/app/map/page.tsx`: the `/map` route (a server component)
 - `apps/web/components/MyMap.tsx`: the map itself (a client component), floating
   header, Create Post navigation and My Places interaction state
@@ -30,17 +30,15 @@ especially when multiple posts share the same location or their pins overlap.
 
 ## Behavior
 
-- **Which posts.** `/map` shows only posts the current user wrote. Other
-  people's posts never appear, not even `PUBLIC` ones. Soft-deleted posts
-  never appear.
-- **Where.** Only posts inside the NYC box appear: longitude −74.26 to
-  −73.70, latitude 40.49 to 40.92. A post outside the box is left out of
-  the response, not just hidden by the map.
-- **How many.** At most 500 pins, the newest by `createdAt`. That number
-  is the contract. The My Places list uses the same collection of posts.
-- **Data path.** The page loads the posts on the server and passes them to
-  the map. A post on the page carries only `id`, `caption`, `latitude`,
-  `longitude` and `createdAt`. The blob name is never sent to the browser.
+- **My Places.** The default map view displays the signed-in user's own posts, regardless of visibility, excluding soft-deleted posts.
+- **Friends' Places.** Displays PUBLIC and FRIENDS posts belonging to active users with an accepted friendship with the signed-in user. PRIVATE and CLOSE_FRIENDS posts are excluded. Posts belonging to unrelated users are not displayed.
+- **Map switcher.** Users can switch between My Places and Friends' Places. The pins, places counter, searchable list and empty state update to reflect the selected view.
+- **Shared post cards.** Friends' post cards display the author's name and whether the post is Public or Friends only.
+- **Post deletion.** Only the owner sees the Delete post control. Deletion requires confirmation and is authorized independently by the server. Successful deletion closes the card and refreshes the map. See [delete-post.md](../posts/delete-post.md).
+- **Responsive navigation.** Mobile layouts use compact icon controls, a separate map switcher, repositioned zoom controls and bottom action buttons. The searchable places list remains available.
+- **Where.** Both views display only posts inside the supported NYC bounding box: longitude -74.26 to -73.70 and latitude 40.49 to 40.92.
+- **How many.** Each view contains at most 500 posts, ordered newest first.
+- **Data path.** Both collections are loaded on the server. Map data contains post IDs, captions, coordinates, creation dates and ownership information. Friends' posts additionally contain the author's display name and visibility. Internal blob names are never sent to the browser.
 - **The map.** It fills the viewport (`100svh`) with a MapLibre GL map on
   the OpenFreeMap `positron` base style, repainted in the ClickJournal map
   palette ([design-system.md](../design-system.md#map)) by
@@ -50,15 +48,10 @@ especially when multiple posts share the same location or their pins overlap.
   When location is shared, the map removes that limit and centers on the
   current location. The street grid and street names stay hidden below zoom
   15.
-- **Header pill.** A glass pill floats at the top center. It holds the
-  "ClickJournal" wordmark, which links to `/` with a 44px target, and an
-  interactive places counter ("1 place" / "{n} places"). Selecting the counter
-  opens or closes the My Places list. A chevron indicates whether the list
-  is expanded. The header controls precede the map and pins in the tab order.
-- **Create Post navigation.** A floating Create Post button links to
-  `/create-post`. The button is positioned higher on mobile devices to
-  provide room for the location controls. It is hidden while the My Places
-  list or PostCard is open and reappears when the panel closes.
+
+- **Header pill.** A responsive glass navigation pill contains the ClickJournal camera logo and wordmark, places counter, Friends control and Sign out control. Selecting the places counter opens the searchable list for the active map view.
+- **Create Post navigation.** A floating Create post button links to `/create-post`. On mobile, it sits near the bottom-right corner, opposite the compact location control. Floating controls are hidden while a list, Friends panel or PostCard is open.
+
 - **My Places list.** Selecting the places counter opens a scrollable
   frosted-glass panel containing the user's existing map posts.
   - Each entry displays a photograph thumbnail, caption and formatted
@@ -162,7 +155,21 @@ especially when multiple posts share the same location or their pins overlap.
 | Drag the map toward New Jersey | Stops at the NYC box edge before location sharing |
 | Zoom from 12 to 15 | No street grid until 15. Buildings fade in from 13 |
 
-## Verify
+### Shared memories verification
+
+- Sign in using two separate authenticated GitHub accounts.
+- Establish an accepted friendship between the accounts.
+- Create PRIVATE, FRIENDS and PUBLIC test posts.
+- Verify that each owner can access all their own posts.
+- Verify that the accepted friend sees only FRIENDS and PUBLIC posts.
+- Verify photograph retrieval and likes on shared posts.
+- Verify that private posts cannot be accessed by the other account.
+- Verify that unrelated users cannot access FRIENDS posts.
+- Verify that switching map views updates the searchable list.
+- Verify that only the owner can delete a post.
+- Refresh both accounts after deletion and verify that the deleted post is absent.
+- Verify location sharing, stopping location tracking and sign-out on mobile.
+
 
 ### Automated checks
 
@@ -177,9 +184,6 @@ Run the following commands from the repository root:
 
 - Run `pnpm dev`, then `pnpm db:seed` when seed data is needed, and open
   `http://localhost:3000/map`. The seeded demo posts show as pins in NYC.
-- With the development identity stub,
-  `curl -s -H 'x-user-id: nobody' localhost:3000/map | grep 'No places yet'`
-  matches.
 - Keyboard-only pass: Tab reaches the pins, Enter opens a card, Esc closes
   it and focus returns.
 - Location pass: choose "No" and verify no browser permission prompt; reopen
@@ -218,17 +222,18 @@ Run the following commands from the repository root:
 - Verify that the corresponding PostCard displays the uploaded photograph
   on both devices.
 
-### Results for the My Places implementation
 
-- Unit tests: 13/13 passed using cached Turborepo results.
-- Integration tests: 36/36 passed.
-- TypeScript: all nine packages passed, including a fresh web application
-  typecheck.
+### Latest local verification results
+
+- Unit tests: 13/13 passed.
+- Integration tests: 68/68 passed, including 21 shared memories tests.
+- TypeScript: all nine packages passed.
 - Production build: successful.
-- My Places navigation and photograph display verified on desktop and iPhone.
-- Native iPhone camera upload and cross-device photograph retrieval verified.
-- Dedicated automated UI tests and remaining interaction checks are follow-up
-  work.
+- Owner post deletion verified locally.
+- Compact mobile navigation visually verified in iPhone 16 emulation.
+- Cross-account shared memories testing remains pending.
+- Dedicated automated UI tests remain follow-up work.
+
 
 ## Constraints & decisions
 

@@ -1,4 +1,4 @@
-
+import { NYC_BOUNDS } from "@clickjournal/domain";
 import {
   currentUserId,
   UnauthenticatedError,
@@ -9,6 +9,7 @@ import {
   MAX_ATTACHMENT_BYTES,
 } from "@clickjournal/services";
 import { randomUUID } from "node:crypto";
+
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -89,13 +90,18 @@ export async function POST(request: Request) {
     if (
       visibilityValue !== null &&
       visibilityValue !== "PUBLIC" &&
-      visibilityValue !== "PRIVATE"
+      visibilityValue !== "PRIVATE" &&
+      visibilityValue !== "FRIENDS"
     ) {
       return errorResponse("Invalid visibility");
     }
 
     const visibility =
-      visibilityValue === "PUBLIC" ? "PUBLIC" : "PRIVATE";
+      visibilityValue === "PUBLIC"
+        ? "PUBLIC"
+        : visibilityValue === "FRIENDS"
+          ? "FRIENDS"
+          : "PRIVATE";
 
     if (
       !Number.isFinite(latitude) ||
@@ -106,6 +112,18 @@ export async function POST(request: Request) {
       longitude > 180
     ) {
       return errorResponse("Invalid coordinates");
+    }
+    if (
+      latitude < NYC_BOUNDS.south ||
+      latitude > NYC_BOUNDS.north ||
+      longitude < NYC_BOUNDS.west ||
+      longitude > NYC_BOUNDS.east
+    ) {
+      return errorResponse(
+        "Please select a location within the supported NYC map area.",
+        400,
+        "LOCATION_OUTSIDE_SUPPORTED_AREA"
+      );
     }
 
     const user = await prisma.user.findUnique({

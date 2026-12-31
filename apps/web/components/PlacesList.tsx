@@ -6,6 +6,7 @@ type PlacesListProps = {
   pins: MapPin[];
   onSelect: (pin: MapPin) => void;
   onClose: () => void;
+  view?: "mine" | "friends";
 };
 
 function PlaceThumbnail({ pin }: { pin: MapPin }) {
@@ -57,6 +58,7 @@ export function PlacesList({
   pins,
   onSelect,
   onClose,
+  view = "mine",
 }: PlacesListProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
@@ -99,7 +101,7 @@ export function PlacesList({
             id="places-list-title"
             className="text-xl font-semibold"
           >
-            My Places
+          {view === "mine" ? "My Places" : "Friends' Places"}
           </h2>
 
           <p className="text-sm text-white/70">
@@ -123,8 +125,16 @@ export function PlacesList({
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search your places..."
-          aria-label="Search your places"
+          placeholder={
+            view === "mine"
+              ? "Search your places..."
+              : "Search friends' places..."
+          }
+          aria-label={
+            view === "mine"
+              ? "Search your places"
+              : "Search friends' places"
+          }
           className="w-full rounded-lg border border-white/25 bg-white/10 px-4 py-3 text-base text-white placeholder:text-white/50"
         />
       </div>

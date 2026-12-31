@@ -8,7 +8,8 @@ under `docs/specs/<domain>/<feature>.md`. Infrastructure specs start from
 |---|---|---|---|
 | [design-system.md](design-system.md) | infrastructure | Tokens, type, and interaction rules for all web UI | — |
 | [landing/landing-page.md](landing/landing-page.md) | feature | The `/` landing page with sign up / sign in | — |
-| [map/my-map.md](map/my-map.md) | feature | The signed-in user's NYC map of their own posts | — |
+| [map/my-map.md](map/my-map.md) | feature | Personal and friends' NYC maps, searchable places and responsive navigation | — |
+| [posts/delete-post.md](posts/delete-post.md) | feature | Owner-only post deletion and soft-deletion behavior | — |
 | [database/migrations.md](database/migrations.md) | infrastructure | The shared database migration runner and schema history | — |
 | [posts/post-photo.md](posts/post-photo.md) | feature | Fetching a visible post's photo | — |
 | [posts/create-post.md](posts/create-post.md) | feature | Creating posts with photo uploads, location selection and visibility controls | — |

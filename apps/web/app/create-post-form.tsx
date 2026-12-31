@@ -22,7 +22,7 @@ export default function CreatePostForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [visibility, setVisibility] = useState<"PRIVATE" | "PUBLIC">("PRIVATE");
+  const [visibility, setVisibility] = useState<"PRIVATE" | "FRIENDS" | "PUBLIC">("PRIVATE");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -102,15 +102,18 @@ export default function CreatePostForm() {
   }
 
 
-  const validCoordinates =
-    latitude.trim() !== "" &&
-    longitude.trim() !== "" &&
-    Number.isFinite(Number(latitude)) &&
-    Number.isFinite(Number(longitude)) &&
-    Number(latitude) >= -90 &&
-    Number(latitude) <= 90 &&
-    Number(longitude) >= -180 &&
-    Number(longitude) <= 180;
+const coordinatesEntered =
+  latitude.trim() !== "" &&
+  longitude.trim() !== "";
+
+const validCoordinates =
+  coordinatesEntered &&
+  Number.isFinite(Number(latitude)) &&
+  Number.isFinite(Number(longitude)) &&
+  Number(latitude) >= 40.49 &&
+  Number(latitude) <= 40.92 &&
+  Number(longitude) >= -74.26 &&
+  Number(longitude) <= -73.7;
 
   const isReady =
     caption.trim() !== "" &&
@@ -275,6 +278,16 @@ export default function CreatePostForm() {
             required
           />
         </div>
+        {coordinatesEntered && !validCoordinates && (
+          <p
+            role="alert"
+            className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+          >
+            Please select a location within the supported NYC map area.
+            ClickJournal currently supports New York City and its
+            surrounding map area.
+          </p>
+        )}
         <fieldset className="space-y-3">
           <legend className="font-medium">Post visibility</legend>
 
@@ -292,6 +305,26 @@ export default function CreatePostForm() {
               <span className="block font-medium">Private</span>
               <span className="block text-sm opacity-70">
                 Only you can access this post.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border p-4">
+            <input
+              type="radio"
+              name="visibility"
+              value="FRIENDS"
+              checked={visibility === "FRIENDS"}
+              onChange={() => setVisibility("FRIENDS")}
+              className="accent-signal"
+            />
+
+            <span>
+              <span className="block font-medium">
+                Friends only
+              </span>
+              <span className="block text-sm opacity-70">
+                Only you and your accepted friends can access this post.
               </span>
             </span>
           </label>
