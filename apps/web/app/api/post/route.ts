@@ -1,5 +1,8 @@
 
-import { currentUserId } from "@clickjournal/auth";
+import {
+  currentUserId,
+  UnauthenticatedError,
+} from "@clickjournal/auth";
 import { prisma } from "@clickjournal/db";
 import {
   uploadAttachment,
@@ -151,7 +154,15 @@ export async function POST(request: Request) {
     });
 
     return Response.json({ post }, { status: 201 });
-  } catch (error) {
+    } catch (error) {
+    if (error instanceof UnauthenticatedError) {
+      return errorResponse(
+        "Sign in to continue",
+        401,
+        "UNAUTHENTICATED"
+      );
+    }
+
     console.error("Create post failed:", error);
 
     return errorResponse(

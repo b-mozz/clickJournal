@@ -11,7 +11,15 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const PORT = Number(process.env.DB_PORT ?? 5433);
-const DATA_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".pgdata");
+const DATA_DIR = process.env.DB_DATA_DIR
+  ? resolve(process.env.DB_DATA_DIR)
+  : resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "..",
+      ".pgdata"
+    );
 
 async function main() {
   const pg = new EmbeddedPostgres({

@@ -2,7 +2,10 @@
 //   PATCH /api/friendships/:id  { status: "ACCEPTED" | "DECLINED" }  → 200 { friendship }
 // Only the receiver can respond; anyone else gets 404.
 
-import { currentUserId } from "@clickjournal/auth";
+import {
+  currentUserId,
+  UnauthenticatedError,
+} from "@clickjournal/auth";
 import {
   friendshipParamsSchema,
   respondFriendRequestSchema,
@@ -30,6 +33,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (!result.ok) return failureResponse(result);
     return Response.json({ friendship: result.friendship });
   } catch (err) {
+    if (err instanceof UnauthenticatedError) {
+      return error(401, "UNAUTHENTICATED", "Sign in to continue");
+    }
+
     log.error({ err }, "respond to friend request failed");
     return error(500, "INTERNAL_ERROR", "Something went wrong");
   }
