@@ -3,8 +3,7 @@ name: Publish ClickJournal Container
 on:
   push:
     branches:
-      - marilynech/cloud-deployment
-      - marilynech/shared-memories
+      - main
 
 permissions:
   contents: read
