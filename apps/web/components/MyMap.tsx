@@ -4,12 +4,14 @@
 // are keyboard-focusable. Spec: docs/specs/map/my-map.md
 import Link from "next/link";
 import { PlacesList } from "./PlacesList";
+import { FriendsPanel } from "./FriendsPanel";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Map as MaplibreMap, Marker as MaplibreMarker } from "maplibre-gl";
 import { PostCard } from "./PostCard";
 import { formatPostDate } from "./format-date";
 import { applyMapTheme } from "./map-theme";
+
 
 export type MapPin = {
   id: string;
@@ -56,6 +58,8 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
   const hasCenteredOnLocationRef = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placesOpen, setPlacesOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const friendsButtonRef = useRef<HTMLButtonElement>(null);
   const placesButtonRef = useRef<HTMLButtonElement>(null);
   const [mapReady, setMapReady] = useState(false);
   const [consentOpen, setConsentOpen] = useState(true);
@@ -139,6 +143,7 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           setPlacesOpen(false);
+          setFriendsOpen(false);
           openerRef.current = el;
           setSelectedId(pin.id);
         });
@@ -202,7 +207,19 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
 
   const togglePlaces = useCallback(() => {
     setSelectedId(null);
+    setFriendsOpen(false);
     setPlacesOpen((open) => !open);
+  }, []);
+
+  const toggleFriends = useCallback(() => {
+    setSelectedId(null);
+    setPlacesOpen(false);
+    setFriendsOpen((open) => !open);
+  }, []);
+
+  const closeFriends = useCallback(() => {
+    setFriendsOpen(false);
+    friendsButtonRef.current?.focus();
   }, []);
 
   const closePlaces = useCallback(() => {
@@ -325,6 +342,40 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
+
+        <span
+          aria-hidden
+          className="h-4 w-px bg-white/25"
+        />
+
+        <button
+          ref={friendsButtonRef}
+          type="button"
+          onClick={toggleFriends}
+          aria-label="Friends"
+          title="Friends"
+          aria-expanded={friendsOpen}
+          className="flex min-h-11 items-center gap-2 rounded-full px-3 text-white/80 transition-colors hover:bg-white/10"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="size-5"
+          >
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+
+          <span className="hidden sm:inline">
+            Friends
+          </span>
+        </button>
       </header>
       {/* MapLibre sets position:relative on its container, so it gets an inner
           div that fills a positioned wrapper instead of being positioned itself. */}
@@ -342,7 +393,7 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
       <div
   className="glass absolute right-3 bottom-3 left-3 z-10 flex min-h-11 flex-col items-stretch gap-2 rounded-lg px-4 py-2 text-sm sm:flex-row sm:items-center sm:justify-between md:right-4 md:bottom-4 md:left-auto"
   style={{
-    display: placesOpen || selected ? "none" : undefined,
+    display: placesOpen || friendsOpen || selected ? "none" : undefined,
   }}
 >
         <p aria-live="polite">
@@ -424,7 +475,7 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
           </button>
         </div>
       </dialog>
-      {!placesOpen && !selected && (
+      {!placesOpen && !friendsOpen && !selected && (
         <Link
           href="/create-post"
           className="absolute bottom-40 md:bottom-24 right-4 z-10 flex min-h-11 items-center gap-2 rounded-full bg-signal px-5 py-3 font-medium text-on-signal shadow-lg transition-colors hover:bg-signal-strong"
@@ -439,6 +490,9 @@ export function MyMap({ pins, bounds }: { pins: MapPin[]; bounds: Bounds }) {
           onSelect={selectPlace}
           onClose={closePlaces}
         />
+      )}
+      {friendsOpen && (
+        <FriendsPanel onClose={closeFriends} />
       )}
       {selected && <PostCard key={selected.id} pin={selected} onClose={closeCard} />}
     </>

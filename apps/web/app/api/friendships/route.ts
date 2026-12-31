@@ -5,7 +5,11 @@ import {
   currentUserId,
   UnauthenticatedError,
 } from "@clickjournal/auth";
-import { sendFriendRequest, sendFriendRequestSchema } from "@clickjournal/domain";
+import {
+  sendFriendRequest,
+  sendFriendRequestSchema,
+  listMyFriendships,
+} from "@clickjournal/domain";
 import { log } from "@clickjournal/log";
 import { error, failureResponse } from "./respond";
 
@@ -30,5 +34,32 @@ export async function POST(request: Request) {
 
     log.error({ err }, "send friend request failed");
     return error(500, "INTERNAL_ERROR", "Something went wrong");
+  }
+}
+
+export async function GET() {
+  try {
+    const userId = await currentUserId();
+    const friendships = await listMyFriendships(userId);
+
+    return Response.json(friendships, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch (err) {
+    if (err instanceof UnauthenticatedError) {
+      return error(
+        401,
+        "UNAUTHENTICATED",
+        "Sign in to continue"
+      );
+    }
+
+    log.error({ err }, "list friendships failed");
+
+    return error(
+      500,
+      "INTERNAL_ERROR",
+      "Something went wrong"
+    );
   }
 }
